@@ -2,6 +2,33 @@
 
 All notable changes to Kyasshu are listed here.
 
+## [2.9.0] - 2026-12-20
+
+### Fixed
+- nginx and Apache: a compressed copy (`index.html_gzip`, `_br`, `_zst`, `_dcb_*`, `_dcz_*`) was served even when its plain `index.html` was gone – for example after a single purge or when the hourly cleanup had removed the page a moment before its copies. The visitor then got an outdated page until the next cleanup run. A copy is now only delivered next to its `index.html`. **Replace the Kyasshu block in the server config with the new rules.**
+- When another plugin compressed the page inside Kyasshu's output buffer (`ob_gzhandler()` and similar), the gzip bytes were stored as `index.html` and every copy was compressed twice. Such output is not cached any more (gzip/zstd/deflate magic bytes, or a `Content-Encoding` header that does not come from `zlib.output_compression`).
+- Reactivating the plugin reset every setting to its default; only missing settings are written now.
+- Brotli, DCB and the zstd CLI were shown as missing on servers with `open_basedir` (Froxlor, Plesk, ISPConfig): `proc_open()` failed because PHP may not open `/dev/null` there. CLI tools are now started with pipes only and a fixed `PATH` (PHP-FPM clears the environment); stderr of a failed run goes to the debug log.
+
+### Changed
+- gzip copies are written at level 9 (like Brotli 11 and zstd 19) and unpacked and compared with the page before they are stored, so a truncated or broken copy can never be served.
+- The dictionary is checked against its hash on every use; a changed or damaged file is ignored.
+- Full purge, garbage collection and the statistics work in PHP without `find`/`du`, remove empty folders and only touch Kyasshu's own files (other data in `wp-content/cache/wp-rocket` stays). The statistics are cached for five minutes.
+- The preloader checks certificates (filter `kyasshu_preload_sslverify`); the WP-CLI sitemap request too.
+- The skip rule for numeric URLs only applies when Hydro Shortlinks is active (filter `kyasshu_preload_skip_url`), so year archives like `/2026/` of other sites are preloaded.
+- `mag_grid_version` is only raised where My Artist Grid created it.
+- Requires WordPress 7.2.
+
+### Added
+- Switches for the site tweaks that were always on: YouTube facade, rendering CSS, title-only search, no row counting, no 404 guessing. Off for new installs, on for existing ones.
+- instant.page 5.2.0 is bundled and loaded as a script module instead of from the CDN; admin and frontend styles and scripts are enqueued files (`css/`, `js/`), no inline `<script>` any more.
+- English interface with German translation (`languages/kyasshu-de_DE`).
+- `uninstall.php`: settings table, options, transients, scheduled events, update-checker state and Kyasshu's own cache files, dictionary and debug log.
+- WordPress.org edition without the GitHub updater (this repository keeps it).
+
+### Removed
+- The old compatibility function `k_toggle()`.
+
 ## [2.8.9] - 2026-11-23
 
 ### Fixed

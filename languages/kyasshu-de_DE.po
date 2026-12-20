@@ -1,0 +1,711 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Kyasshu 2.9.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/kyasshu\n"
+"POT-Creation-Date: 2026-12-20 17:00+0000\n"
+"PO-Revision-Date: 2026-12-20 17:00+0000\n"
+"Last-Translator: Saguya\n"
+"Language-Team: German\n"
+"Language: de_DE\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Domain: kyasshu\n"
+
+#: inc/admin.php:34
+msgid "Overview"
+msgstr "Übersicht"
+
+#: inc/admin.php:35
+msgid "Cache"
+msgstr "Cache"
+
+#: inc/admin.php:36
+msgid "Compression"
+msgstr "Kompression"
+
+#: inc/admin.php:37
+msgid "Preload"
+msgstr "Preload"
+
+#: inc/admin.php:38
+msgid "Frontend"
+msgstr "Frontend"
+
+#: inc/admin.php:39 inc/admin.php:510
+msgid "Log"
+msgstr "Log"
+
+#: inc/admin.php:78
+msgid "Settings saved."
+msgstr "Einstellungen gespeichert."
+
+#. translators: %s: error message
+#: inc/admin.php:87
+#, php-format
+msgid "Dictionary: %s"
+msgstr "Wörterbuch: %s"
+
+#. translators: %s: error message
+#: inc/admin.php:88
+msgid "Dictionary built, the cache is being rebuilt."
+msgstr "Wörterbuch gebaut, Cache wird neu aufgebaut."
+
+#: inc/admin.php:91
+msgid "Dictionary removed, the cache is being rebuilt."
+msgstr "Wörterbuch entfernt, Cache wird neu aufgebaut."
+
+#: inc/admin.php:100
+msgid "Cache cleared, preloader started."
+msgstr "Cache geleert, Preloader gestartet."
+
+#. translators: 1: dictionary size, 2: number of pages
+#: inc/admin.php:108
+#, php-format
+msgid "Dictionary rebuilt (%1$s from %2$d pages), the cache is being rebuilt."
+msgstr "Wörterbuch neu gebaut (%1$s aus %2$d Seiten), Cache wird neu aufgebaut."
+
+#. translators: %d: number of removed rows
+#: inc/admin.php:113
+#, php-format
+msgid "Database cleaned: %d entries."
+msgstr "Datenbank bereinigt: %d Einträge."
+
+#: inc/admin.php:122
+msgid "Test entry written."
+msgstr "Test-Eintrag geschrieben."
+
+#: inc/admin.php:129
+msgid "Log cleared."
+msgstr "Log geleert."
+
+#: inc/admin.php:181
+msgid "Cache on"
+msgstr "Cache aktiv"
+
+#: inc/admin.php:181
+msgid "Cache off"
+msgstr "Cache aus"
+
+#. translators: %d: number of active formats (of 5)
+#: inc/admin.php:184
+#, php-format
+msgid "%d/5 formats active"
+msgstr "%d/5 Formate aktiv"
+
+#: inc/admin.php:190
+msgid "The cache engine is switched off. Switch it on under \"Cache\"."
+msgstr "Die Cache Engine ist ausgeschaltet. Einschalten unter „Cache“."
+
+#: inc/admin.php:222
+msgid "Save"
+msgstr "Speichern"
+
+#: inc/admin.php:259
+msgid "Cached pages"
+msgstr "Gecachte Seiten"
+
+#. translators: %s: number of files
+#: inc/admin.php:263
+#, php-format
+msgid "%s files incl. every compressed copy"
+msgstr "%s Dateien inkl. aller komprimierten Kopien"
+
+#: inc/admin.php:267 inc/dashboard.php:35
+msgid "Disk space"
+msgstr "Speicher"
+
+#: inc/admin.php:271
+msgid "Preload queue"
+msgstr "Preload-Warteschlange"
+
+#: inc/admin.php:273
+msgid "processed in batches by WP-Cron"
+msgstr "wird in Paketen per WP-Cron abgearbeitet"
+
+#: inc/admin.php:273
+msgid "nothing pending"
+msgstr "nichts offen"
+
+#: inc/admin.php:276 inc/admin.php:370
+msgid "Dictionary"
+msgstr "Wörterbuch"
+
+#: inc/admin.php:277 inc/admin.php:538
+msgid "off"
+msgstr "aus"
+
+#: inc/admin.php:278
+msgid "DCB / DCZ active"
+msgstr "DCB / DCZ aktiv"
+
+#: inc/admin.php:278
+msgid "switch it on under \"Compression\""
+msgstr "unter „Kompression“ einschalten"
+
+#: inc/admin.php:284
+msgid "Actions"
+msgstr "Aktionen"
+
+#: inc/admin.php:286
+msgid "Clear cache"
+msgstr "Cache leeren"
+
+#: inc/admin.php:286
+msgid "Delete the whole cache and build it again?"
+msgstr "Den ganzen Cache löschen und neu aufbauen?"
+
+#: inc/admin.php:287
+msgid "Clean database"
+msgstr "Datenbank bereinigen"
+
+#: inc/admin.php:287
+msgid "Permanently delete revisions, auto-drafts and spam comments?"
+msgstr "Revisionen, Auto-Drafts und Spam-Kommentare endgültig löschen?"
+
+#: inc/admin.php:289
+msgid "\"Clear cache\" deletes every page and starts the preloader. The database cleanup deletes revisions, auto-drafts older than 7 days, spam comments and expired transients – in batches, at most 20 seconds per click."
+msgstr "„Cache leeren“ löscht alle Seiten und startet den Preloader. Die Datenbank-Bereinigung löscht Revisionen, Auto-Drafts älter als 7 Tage, Spam-Kommentare und abgelaufene Transients – in Paketen, höchstens 20 Sekunden pro Klick."
+
+#: inc/admin.php:293 inc/admin.php:351
+msgid "Formats on this server"
+msgstr "Formate auf diesem Server"
+
+#: inc/admin.php:300
+msgid "System"
+msgstr "System"
+
+#: inc/admin.php:302 inc/admin.php:416
+msgid "Cache folder"
+msgstr "Cache-Ordner"
+
+#: inc/admin.php:303
+msgid "Log file"
+msgstr "Log-Datei"
+
+#: inc/admin.php:304
+msgid "Command-line tools"
+msgstr "Shell-Befehle"
+
+#. translators: %s: PHP function name
+#: inc/admin.php:308
+#, php-format
+msgid "via %s()"
+msgstr "über %s()"
+
+#: inc/admin.php:311
+msgid "blocked"
+msgstr "gesperrt"
+
+#: inc/admin.php:325
+msgid "Core & Speed"
+msgstr "Core & Speed"
+
+#: inc/admin.php:327
+msgid "Cache engine"
+msgstr "Cache Engine"
+
+#: inc/admin.php:327
+msgid "Switches the whole cache on or off"
+msgstr "Schaltet das ganze Caching ein oder aus"
+
+#: inc/admin.php:328
+msgid "Smart purge"
+msgstr "Smart Purge"
+
+#: inc/admin.php:328
+msgid "On save, only delete and rewarm the pages that are affected"
+msgstr "Beim Speichern nur die betroffenen Seiten löschen und neu aufwärmen"
+
+#: inc/admin.php:329
+msgid "HTML minifier"
+msgstr "HTML Minifier"
+
+#: inc/admin.php:329
+msgid "Removes needless whitespace (experimental)"
+msgstr "Entfernt überflüssige Leerzeichen (experimentell)"
+
+#: inc/admin.php:333
+msgid "Lifetime & exclusions"
+msgstr "Lebensdauer & Ausnahmen"
+
+#: inc/admin.php:334
+msgid "Cache timeout (hours)"
+msgstr "Cache-Timeout (Stunden)"
+
+#: inc/admin.php:336
+msgid "The hourly cleanup deletes older files. 0 = never."
+msgstr "Ältere Dateien löscht die stündliche Bereinigung. 0 = nie."
+
+#: inc/admin.php:338
+msgid "Exclude (URLs, one per line)"
+msgstr "Ausschließen (URLs, eine pro Zeile)"
+
+#: inc/admin.php:354
+msgid "gzip and Brotli are always written when available. Every page is then stored as <code>index.html</code> plus <code>_gzip</code>, <code>_br</code>, <code>_zst</code>, <code>_dcb_…</code>, <code>_dcz_…</code>; the web server delivers the best file the browser understands. Every gzip copy is unpacked once and compared with the page before it is stored."
+msgstr "gzip und Brotli werden immer geschrieben, wenn verfügbar. Jede Seite liegt danach als <code>index.html</code> plus <code>_gzip</code>, <code>_br</code>, <code>_zst</code>, <code>_dcb_…</code>, <code>_dcz_…</code> im Cache; der Webserver liefert die beste Datei, die der Browser versteht. Jede gzip-Kopie wird vor dem Speichern einmal entpackt und mit der Seite verglichen."
+
+#: inc/admin.php:359
+msgid "Settings"
+msgstr "Einstellungen"
+
+#: inc/admin.php:362
+msgid "Writes index.html_zst (level 19)"
+msgstr "Schreibt index.html_zst (Level 19)"
+
+#: inc/admin.php:362
+msgid "Not available – neither PHP zstd nor the zstd command-line tool"
+msgstr "Nicht verfügbar – weder PHP-zstd noch zstd-CLI"
+
+#: inc/admin.php:363
+msgid "Compression dictionary (DCB / DCZ)"
+msgstr "Compression Dictionary (DCB / DCZ)"
+
+#: inc/admin.php:363
+msgid "Own dictionary built from the pages of the site. Needs the server rules below."
+msgstr "Eigenes Wörterbuch aus den Seiten der Website. Braucht die Server-Regeln unten."
+
+#: inc/admin.php:363
+msgid "Not available – needs the brotli command-line tool 1.1 or newer, or zstd"
+msgstr "Nicht verfügbar – braucht brotli-CLI ab 1.1 oder zstd"
+
+#: inc/admin.php:365
+msgid "A change clears the cache, so every page is written with the new formats."
+msgstr "Eine Änderung leert den Cache, damit alle Seiten mit den neuen Formaten geschrieben werden."
+
+#: inc/admin.php:373
+msgid "Hash"
+msgstr "Hash"
+
+#: inc/admin.php:374
+msgid "Size"
+msgstr "Größe"
+
+#: inc/admin.php:375
+msgid "Built"
+msgstr "Gebaut"
+
+#. translators: %s: time span, e.g. "3 hours"
+#: inc/admin.php:377
+#, php-format
+msgid "%s ago"
+msgstr "vor %s"
+
+#. translators: %s: time span, e.g. "3 hours"
+#: inc/admin.php:379
+msgid "File"
+msgstr "Datei"
+
+#: inc/admin.php:382
+msgid "Rebuild dictionary"
+msgstr "Wörterbuch neu bauen"
+
+#: inc/admin.php:382
+msgid "Rebuild the dictionary? The whole cache is rebuilt afterwards."
+msgstr "Wörterbuch neu bauen? Danach wird der ganze Cache neu aufgebaut."
+
+#: inc/admin.php:384
+msgid "Rebuilding is worth it after big changes to the theme or layout. nginx needs no reload for it."
+msgstr "Neu bauen lohnt sich, wenn sich Theme oder Layout stark geändert haben. nginx braucht dafür kein Reload."
+
+#: inc/admin.php:386
+msgid "No dictionary yet."
+msgstr "Noch kein Wörterbuch vorhanden."
+
+#: inc/admin.php:387
+msgid "Build dictionary"
+msgstr "Wörterbuch bauen"
+
+#: inc/admin.php:389
+msgid "Switched off."
+msgstr "Ausgeschaltet."
+
+#: inc/admin.php:390
+msgid "With a dictionary the browser already knows header, navigation and footer – every further page is only a fraction of its size. Works in Chromium browsers over HTTPS; all others get zstd, Brotli or gzip."
+msgstr "Mit Wörterbuch kennt der Browser Header, Navigation und Footer schon – jede weitere Seite ist dann nur noch ein Bruchteil so groß. Funktioniert in Chromium-Browsern über HTTPS; alle anderen bekommen zstd, Brotli oder gzip."
+
+#: inc/admin.php:396
+msgid "Server rules"
+msgstr "Server-Regeln"
+
+#: inc/admin.php:406
+msgid "Detected automatically – the rules below are ready for this site."
+msgstr "Automatisch erkannt – die Regeln unten sind fertig für diese Seite."
+
+#: inc/admin.php:408
+msgid "The paths do not clearly match – please check the rules before using them."
+msgstr "Die Pfade passen nicht eindeutig zusammen – Regeln bitte vor dem Einbau prüfen."
+
+#: inc/admin.php:410
+msgid "Document root unknown – the paths come from the WordPress configuration."
+msgstr "Document Root unbekannt – die Pfade stammen aus der WordPress-Konfiguration."
+
+#: inc/admin.php:414
+msgid "Web server"
+msgstr "Webserver"
+
+#: inc/admin.php:414
+msgid "unknown"
+msgstr "unbekannt"
+
+#: inc/admin.php:415
+msgid "Document root"
+msgstr "Document Root"
+
+#: inc/admin.php:417
+msgid "URL path"
+msgstr "URL-Pfad"
+
+#. translators: %s: URL path
+#: inc/admin.php:419
+#, php-format
+msgid "(WordPress reports <code>%s</code>)"
+msgstr "(WordPress meldet <code>%s</code>)"
+
+#: inc/admin.php:429
+msgid "Into the <code>server { }</code> block, before the <code>location</code> blocks, then <code>nginx -t</code> and reload. Replaces an older Kyasshu block (before 2.9.0 a leftover compressed copy could be served without its page)."
+msgstr "In den <code>server { }</code>-Block vor die <code>location</code>-Blöcke, danach <code>nginx -t</code> und Reload. Ersetzt einen älteren Kyasshu-Block (vor 2.9.0 konnte eine übrig gebliebene komprimierte Kopie ohne ihre Seite ausgeliefert werden)."
+
+#: inc/admin.php:433
+msgid "Into the <code>.htaccess</code> of the WordPress folder, <strong>above</strong> <code># BEGIN WordPress</code> (or into the vhost, which is faster). Needs <code>mod_rewrite</code> and <code>mod_headers</code>; no reload needed."
+msgstr "In die <code>.htaccess</code> im WordPress-Ordner, <strong>über</strong> <code># BEGIN WordPress</code> (oder in den vhost, das ist schneller). Braucht <code>mod_rewrite</code> und <code>mod_headers</code>; kein Reload nötig."
+
+#: inc/admin.php:436
+msgid "Without these rules the files just sit unused in the cache. A new dictionary needs no change to the rules."
+msgstr "Ohne diese Regeln liegen die Dateien nur ungenutzt im Cache. Ein neues Wörterbuch braucht keine Änderung an den Regeln."
+
+#: inc/admin.php:446
+msgid "Preloader"
+msgstr "Preloader"
+
+#: inc/admin.php:447
+msgid "Auto preloader"
+msgstr "Auto Preloader"
+
+#: inc/admin.php:447
+msgid "Warms the cache again after every \"Clear cache\""
+msgstr "Wärmt den Cache nach jedem „Cache leeren“ wieder auf"
+
+#. translators: %d: number of pending URLs
+#: inc/admin.php:450
+#, php-format
+msgid "Only the preloader writes cache files – normal visitors never do. It works through a queue with WP-Cron, 20 pages per batch. Pending: <strong>%d</strong>"
+msgstr "Nur der Preloader schreibt Cache-Dateien – normale Besucher nie. Er arbeitet eine Warteschlange per WP-Cron in Paketen zu 20 Seiten ab. Offen: <strong>%d</strong>"
+
+#: inc/admin.php:454
+msgid "Sources"
+msgstr "Quellen"
+
+#: inc/admin.php:455
+msgid "Sitemap URL (optional)"
+msgstr "Sitemap-URL (optional)"
+
+#: inc/admin.php:457
+msgid "Without a sitemap only the home page is preloaded; smart purge rewarms changed posts, their archives and the home page by itself. For everything at once: <code>wp kyasshu warmup</code>."
+msgstr "Ohne Sitemap wird nur die Startseite vorgeladen; geänderte Beiträge, ihre Archive und die Startseite wärmt Smart Purge selbst auf. Für alles auf einmal: <code>wp kyasshu warmup</code>."
+
+#: inc/admin.php:469
+msgid "Loading & display"
+msgstr "Laden & Darstellung"
+
+#: inc/admin.php:471
+msgid "Instant Page"
+msgstr "Instant Page"
+
+#: inc/admin.php:471
+msgid "Preloads a link as soon as the pointer rests on it (instant.page, bundled)"
+msgstr "Lädt Links vor, sobald die Maus darüber ist (instant.page, mitgeliefert)"
+
+#: inc/admin.php:472
+msgid "Native lazy load"
+msgstr "Native Lazy Load"
+
+#: inc/admin.php:472
+msgid "Images in the content only load when they become visible"
+msgstr "Bilder im Inhalt erst laden, wenn sie sichtbar werden"
+
+#: inc/admin.php:473
+msgid "DNS prefetch"
+msgstr "DNS Prefetch"
+
+#: inc/admin.php:473
+msgid "Resolves YouTube, i.ytimg.com and Google Fonts in advance"
+msgstr "YouTube, i.ytimg.com und Google Fonts vorab auflösen"
+
+#: inc/admin.php:474
+msgid "YouTube facade"
+msgstr "YouTube-Fassade"
+
+#: inc/admin.php:474
+msgid "Shows a preview image instead of the YouTube player; the player loads on click"
+msgstr "Zeigt ein Vorschaubild statt des YouTube-Players; der Player lädt erst beim Klick"
+
+#: inc/admin.php:475
+msgid "Rendering CSS"
+msgstr "Rendering-CSS"
+
+#: inc/admin.php:475
+msgid "content-visibility:auto for posts: off-screen cards are rendered later"
+msgstr "content-visibility:auto für Beiträge: Karten außerhalb des Bildschirms werden später gerendert"
+
+#: inc/admin.php:477
+msgid "Preload local fonts (one URL per line)"
+msgstr "Lokale Fonts vorladen (eine URL pro Zeile)"
+
+#: inc/admin.php:481
+msgid "Bloat & Heartbeat"
+msgstr "Ballast & Heartbeat"
+
+#: inc/admin.php:483
+msgid "Remove bloat"
+msgstr "Bloat entfernen"
+
+#: inc/admin.php:483
+msgid "Emoji scripts, wp-embed, oEmbed links and XML-RPC off"
+msgstr "Emoji-Skripte, wp-embed, oEmbed-Links und XML-RPC aus"
+
+#: inc/admin.php:484
+msgid "Heartbeat off in the frontend"
+msgstr "Heartbeat im Frontend aus"
+
+#: inc/admin.php:484
+msgid "No Heartbeat script for visitors"
+msgstr "Kein Heartbeat-Skript für Besucher"
+
+#: inc/admin.php:485
+msgid "Throttle Heartbeat"
+msgstr "Heartbeat drosseln"
+
+#: inc/admin.php:485
+msgid "Only every 60 seconds in the admin"
+msgstr "Im Admin nur alle 60 Sekunden"
+
+#: inc/admin.php:487
+msgid "Database load"
+msgstr "Datenbank-Last"
+
+#: inc/admin.php:489
+msgid "Search in titles only"
+msgstr "Suche nur in Titeln"
+
+#: inc/admin.php:489
+msgid "The site search only looks at post titles (much faster on big sites)"
+msgstr "Die Seitensuche durchsucht nur Beitragstitel (auf großen Seiten viel schneller)"
+
+#: inc/admin.php:490
+msgid "No row counting"
+msgstr "Kein Zählen der Treffer"
+
+#: inc/admin.php:490
+msgid "Main queries skip counting all results. Only for themes with infinite scroll: numbered pagination stops working."
+msgstr "Hauptabfragen zählen nicht alle Treffer. Nur für Themes mit Infinite Scroll: eine nummerierte Seitennavigation funktioniert dann nicht mehr."
+
+#: inc/admin.php:491
+msgid "No 404 guessing"
+msgstr "Kein 404-Raten"
+
+#: inc/admin.php:491
+msgid "WordPress no longer looks for a similar URL when a page is not found"
+msgstr "WordPress sucht bei einer nicht gefundenen Seite keine ähnliche URL mehr"
+
+#: inc/admin.php:503
+msgid "Debug"
+msgstr "Debug"
+
+#: inc/admin.php:505
+msgid "Debug mode"
+msgstr "Debug-Modus"
+
+#: inc/admin.php:505
+msgid "Writes every cache action into kyasshu-debug.log in the cache folder"
+msgstr "Schreibt jede Cache-Aktion in kyasshu-debug.log im Cache-Ordner"
+
+#: inc/admin.php:510
+msgid "newest entries first"
+msgstr "neueste Einträge oben"
+
+#: inc/admin.php:512
+msgid "Test entry"
+msgstr "Test-Eintrag"
+
+#: inc/admin.php:513
+msgid "Clear log"
+msgstr "Log leeren"
+
+#: inc/admin.php:513
+msgid "Really clear the log?"
+msgstr "Log wirklich leeren?"
+
+#: inc/admin.php:515
+msgid "No entries yet."
+msgstr "Noch keine Einträge."
+
+#: inc/admin.php:532
+msgid "missing"
+msgstr "fehlt"
+
+#: inc/admin.php:533
+msgid "Not available on this server (test failed)"
+msgstr "Auf diesem Server nicht verfügbar (Test fehlgeschlagen)"
+
+#: inc/admin.php:538
+msgid "active"
+msgstr "aktiv"
+
+#. translators: %s: path of the command-line tool
+#: inc/admin.php:540
+msgid "PHP extension"
+msgstr "PHP-Erweiterung"
+
+#. translators: %s: path of the command-line tool
+#: inc/admin.php:540
+#, php-format
+msgid "CLI: %s"
+msgstr "CLI: %s"
+
+#. translators: %s: path of the command-line tool
+#: inc/admin.php:541
+msgid "available, but switched off"
+msgstr "verfügbar, aber ausgeschaltet"
+
+#. translators: 1: format name, 2: reason
+#: inc/admin.php:553
+#, php-format
+msgid "%1$s missing: %2$s"
+msgstr "%1$s fehlt: %2$s"
+
+#: inc/admin.php:559
+msgid "active – is written"
+msgstr "aktiv – wird geschrieben"
+
+#: inc/admin.php:560
+msgid "available, but off"
+msgstr "verfügbar, aber aus"
+
+#: inc/admin.php:561
+msgid "missing on the server."
+msgstr "fehlt auf dem Server."
+
+#: inc/admin.php:562
+msgid "Every format is tested with a small sample compression; hovering shows whether the PHP extension or the command-line tool is used."
+msgstr "Jedes Format wird mit einer kleinen Probe-Komprimierung getestet; mit der Maus darüber steht, ob die PHP-Erweiterung oder das Kommandozeilen-Tool benutzt wird."
+
+#: inc/api.php:9
+msgid "Kyasshu cache cleared, preloader started."
+msgstr "Kyasshu-Cache geleert, Preloader gestartet."
+
+#: inc/api.php:14
+msgid "Cleanup finished."
+msgstr "Bereinigung abgeschlossen."
+
+#: inc/api.php:25
+msgid "Starting cache warmup..."
+msgstr "Cache-Warmup startet …"
+
+#. translators: %s: URL
+#: inc/api.php:70
+#, php-format
+msgid "Skipped (external URL): %s"
+msgstr "Übersprungen (externe URL): %s"
+
+#. translators: 1: URL, 2: error message
+#: inc/api.php:79
+#, php-format
+msgid "Warmup failed: %1$s | %2$s"
+msgstr "Warmup fehlgeschlagen: %1$s | %2$s"
+
+#. translators: %s: URL
+#: inc/api.php:87
+#, php-format
+msgid "Skipped (redirect): %s"
+msgstr "Übersprungen (Redirect): %s"
+
+#. translators: 1: URL, 2: HTTP status code
+#: inc/api.php:93
+#, php-format
+msgid "Warmup failed: %1$s | HTTP %2$d"
+msgstr "Warmup fehlgeschlagen: %1$s | HTTP %2$d"
+
+#. translators: %s: URL
+#: inc/api.php:102
+#, php-format
+msgid "Warmup failed: no host in URL %s"
+msgstr "Warmup fehlgeschlagen: Kein Host in URL %s"
+
+#. translators: %s: URL
+#: inc/api.php:110
+#, php-format
+msgid "Warmup failed: invalid path %s"
+msgstr "Warmup fehlgeschlagen: Ungültiger Pfad %s"
+
+#. translators: 1: URL, 2: expected cache file
+#: inc/api.php:120
+#, php-format
+msgid "Warmup failed: HTTP 200, but no valid Kyasshu cache file | %1$s | expected: %2$s"
+msgstr "Warmup fehlgeschlagen: HTTP 200, aber kein gültiger Kyasshu-Cache | %1$s | erwartet: %2$s"
+
+#. translators: %d: number of URLs
+#: inc/api.php:137
+#, php-format
+msgid "Warmup finished: %d URLs cached."
+msgstr "Warmup abgeschlossen! %d URLs erfolgreich gecacht."
+
+#: inc/compress.php:564
+msgid "Host of the site not found."
+msgstr "Host der Seite nicht gefunden."
+
+#: inc/compress.php:572
+msgid "The home page is not in the cache. Please warm the cache and try again."
+msgstr "Die Startseite ist nicht im Cache. Bitte Cache aufwärmen und erneut versuchen."
+
+#: inc/compress.php:592
+msgid "Not enough content for a dictionary."
+msgstr "Zu wenig Inhalt für ein Wörterbuch."
+
+#: inc/compress.php:604
+msgid "No suitable hash found."
+msgstr "Kein passender Hash gefunden."
+
+#. translators: %s: folder path
+#: inc/compress.php:609
+#, php-format
+msgid "Folder cannot be created: %s"
+msgstr "Ordner kann nicht angelegt werden: %s"
+
+#: inc/compress.php:614
+msgid "The dictionary could not be written."
+msgstr "Wörterbuch konnte nicht geschrieben werden."
+
+#: inc/dashboard.php:8
+msgid "Kyasshu Status"
+msgstr "Kyasshu Status"
+
+#: inc/dashboard.php:14
+msgid "Cache cleared, preload started!"
+msgstr "Cache geleert & Preload gestartet!"
+
+#: inc/dashboard.php:21
+msgid "Engine status:"
+msgstr "Engine Status:"
+
+#: inc/dashboard.php:23
+msgid "Active"
+msgstr "Aktiv"
+
+#: inc/dashboard.php:25
+msgid "Inactive"
+msgstr "Inaktiv"
+
+#: inc/dashboard.php:31
+msgid "Pages"
+msgstr "Seiten"
+
+#: inc/dashboard.php:41
+msgid "Clear cache now"
+msgstr "Cache jetzt leeren"
+
+#: inc/tweaks.php:103
+msgid "Play video"
+msgstr "Video abspielen"

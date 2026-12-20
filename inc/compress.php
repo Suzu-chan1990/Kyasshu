@@ -50,6 +50,16 @@ function kyasshu_runner(): string {
     return $runner;
 }
 
+/**
+ * Last reason a CLI tool failed (for the format badges): set by kyasshu_run(), kyasshu_cli()
+ * and kyasshu_cli_compress(); kyasshu_cli_error( '' ) resets it.
+ */
+function kyasshu_cli_error( ?string $set = null ): string {
+    static $last = '';
+    if ( $set !== null ) $last = $set;
+    return $last;
+}
+
 /** True if CLI tools can be started at all. */
 function kyasshu_can_exec(): bool {
     return kyasshu_runner() !== '';
@@ -70,8 +80,9 @@ function kyasshu_safe_bin( string $bin ): bool {
  * not be started.
  *
  * proc_open: the argument array goes straight to the program (no shell, so no shell
- * injection is possible), stdin and stderr are /dev/null, and the process is killed after
- * the timeout (exit code 124, like coreutils "timeout").
+ * injection is possible), stdin is closed, stderr is read into the debug log, and the process
+ * is killed after the timeout (exit code 124, like coreutils "timeout"). Only pipes are used,
+ * so it also works when open_basedir does not allow /dev/null.
  * exec: every argument is escaped with escapeshellarg(); the coreutils "timeout" command
  * limits the run time when it exists.
  *
@@ -84,25 +95,44 @@ function kyasshu_run( array $argv, ?int $timeout = null ): ?array {
     if ( ! $argv || ! kyasshu_safe_bin( $argv[0] ) ) return null;
 
     if ( kyasshu_runner() === 'proc_open' ) {
+        // Pipes instead of /dev/null: under open_basedir (Froxlor, Plesk, ISPConfig) PHP may not open
+        // /dev/null, and proc_open() then fails before the program starts. A fixed PATH, because
+        // PHP-FPM clears the environment (clear_env) and "command -v" would find nothing.
         $pipes = [];
-        $proc  = @proc_open( $argv, [ 0 => [ 'file', '/dev/null', 'r' ], 1 => [ 'pipe', 'w' ], 2 => [ 'file', '/dev/null', 'w' ] ], $pipes );
-        if ( ! is_resource( $proc ) ) return null;
+        $env   = [ 'PATH' => '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin', 'LANG' => 'C' ];
+        $proc  = @proc_open( $argv, [ 0 => [ 'pipe', 'r' ], 1 => [ 'pipe', 'w' ], 2 => [ 'pipe', 'w' ] ], $pipes, null, $env );
+        if ( ! is_resource( $proc ) ) {
+            $err = error_get_last();
+            kyasshu_cli_error( 'proc_open failed for ' . $argv[0] . ( $err ? ': ' . $err['message'] : '' ) );
+            kyasshu_log( 'CLI ERROR: ' . kyasshu_cli_error() );
+            return null;
+        }
+        fclose( $pipes[0] ); // no input
         stream_set_blocking( $pipes[1], false );
+        stream_set_blocking( $pipes[2], false );
 
         $out      = '';
+        $err_out  = '';
         $deadline = microtime( true ) + $timeout;
         $rc       = -1;
         while ( true ) {
-            $read = [ $pipes[1] ];
+            $read = [ $pipes[1], $pipes[2] ];
             $w = $e = null;
             if ( @stream_select( $read, $w, $e, 0, 200000 ) ) {
-                $chunk = (string) fread( $pipes[1], 65536 );
-                $out  .= $chunk;
-                if ( $chunk === '' && feof( $pipes[1] ) ) usleep( 20000 ); // output closed, process still ending
+                foreach ( $read as $r ) {
+                    $chunk = (string) fread( $r, 65536 );
+                    if ( $r === $pipes[1] ) {
+                        $out .= $chunk;
+                    } elseif ( strlen( $err_out ) < 2000 ) {
+                        $err_out .= $chunk; // stderr is kept for the debug log only
+                    }
+                }
+                if ( feof( $pipes[1] ) && feof( $pipes[2] ) ) usleep( 20000 ); // output closed, process still ending
             }
             $status = proc_get_status( $proc );
             if ( ! $status['running'] ) {
                 $out .= (string) stream_get_contents( $pipes[1] );
+                $err_out .= (string) stream_get_contents( $pipes[2] );
                 $rc   = (int) $status['exitcode'];
                 break;
             }
@@ -114,9 +144,15 @@ function kyasshu_run( array $argv, ?int $timeout = null ): ?array {
             }
         }
         fclose( $pipes[1] );
+        fclose( $pipes[2] );
         $close = proc_close( $proc );
         // proc_get_status() reports the real exit code only once; proc_close() covers the rest
         if ( $rc === -1 ) $rc = (int) $close;
+        if ( $rc !== 0 ) {
+            $msg = substr( trim( (string) preg_replace( '/\s+/', ' ', $err_out ) ), 0, 300 );
+            kyasshu_cli_error( basename( $argv[0] ) . ' exit code ' . $rc . ( $msg !== '' ? ': ' . $msg : '' ) );
+            if ( $msg !== '' ) kyasshu_log( 'CLI STDERR ' . basename( $argv[0] ) . ': ' . $msg );
+        }
         return [ $rc, $out ];
     }
 
@@ -150,12 +186,19 @@ function kyasshu_cli( string $name ): string {
     }
     $r    = kyasshu_run( [ '/bin/sh', '-c', 'command -v ' . escapeshellarg( $name ) ], 5 );
     $path = $r && $r[0] === 0 ? trim( (string) strtok( $r[1], "\n" ) ) : '';
-    return kyasshu_safe_bin( $path ) ? $path : '';
+    if ( kyasshu_safe_bin( $path ) ) return $path;
+    $how = ini_get( 'open_basedir' ) ? ' (open_basedir is set, so the usual folders could not be checked directly)' : '';
+    if ( $r === null ) {
+        kyasshu_cli_error( "$name: /bin/sh could not be started to look for it" . ( kyasshu_cli_error() !== '' ? ': ' . kyasshu_cli_error() : '' ) . "" );
+    } else {
+        kyasshu_cli_error( "$name not found by PHP-FPM in /usr/bin, /usr/local/bin, /bin or PATH$how" );
+    }
+    return '';
 }
 
 /** A writable folder for test files and temp files of the CLI tools. */
 function kyasshu_work_dir(): string {
-    if ( is_dir( KYASSHU_CACHE_ROOT ) || @mkdir( KYASSHU_CACHE_ROOT, 0755, true ) ) {
+    if ( is_dir( KYASSHU_CACHE_ROOT ) || wp_mkdir_p( KYASSHU_CACHE_ROOT ) ) {
         if ( is_writable( KYASSHU_CACHE_ROOT ) ) return KYASSHU_CACHE_ROOT;
     }
     return trailingslashit( function_exists( 'get_temp_dir' ) ? get_temp_dir() : sys_get_temp_dir() );
@@ -177,8 +220,13 @@ function kyasshu_capabilities( bool $fresh = false ): array {
         if ( is_array( $cached ) && isset( $cached['dcz'] ) ) return $caps = $cached;
     }
 
+    $why = [];
+    kyasshu_cli_error( '' );
     $brotli_cli = kyasshu_cli( 'brotli' );
+    $brotli_why = kyasshu_cli_error();
+    kyasshu_cli_error( '' );
     $zstd_cli   = kyasshu_cli( 'zstd' );
+    $zstd_why   = kyasshu_cli_error();
 
     $candidates = [
         'gzip' => function_exists( 'gzencode' ) ? 'php' : '',
@@ -197,6 +245,7 @@ function kyasshu_capabilities( bool $fresh = false ): array {
     $caps = [];
     foreach ( $candidates as $fmt => $how ) {
         $ok = false;
+        kyasshu_cli_error( '' );
         if ( $how !== '' ) {
             switch ( $fmt ) {
                 case 'gzip':
@@ -220,7 +269,17 @@ function kyasshu_capabilities( bool $fresh = false ): array {
             }
         }
         $caps[ $fmt ] = $ok ? $how : '';
+        if ( ! $ok ) {
+            if ( $how === '' ) {
+                $why[ $fmt ] = in_array( $fmt, [ 'br', 'dcb' ], true ) ? $brotli_why : ( $fmt === 'gzip' ? 'PHP zlib missing' : $zstd_why );
+                if ( $why[ $fmt ] === '' ) $why[ $fmt ] = kyasshu_can_exec() ? 'no PHP extension and no command-line tool' : 'no PHP extension, and PHP may not start command-line tools';
+            } else {
+                $why[ $fmt ] = kyasshu_cli_error() !== '' ? kyasshu_cli_error() : 'sample compression gave no valid result (' . $how . ')';
+            }
+            kyasshu_log( 'FORMAT ' . $fmt . ' not available: ' . $why[ $fmt ] );
+        }
     }
+    set_transient( 'kyasshu_caps_why', $why, HOUR_IN_SECONDS );
     @unlink( $dfile );
 
     set_transient( 'kyasshu_caps', $caps, HOUR_IN_SECONDS );
@@ -256,6 +315,41 @@ function kyasshu_active_formats(): array {
     ];
 }
 
+/**
+ * True if $gz is a complete gzip stream that unpacks to exactly $original.
+ * Cheap compared to the compression itself, and it keeps a broken copy (full disk,
+ * truncated write, faulty zlib) from ever being served with "Content-Encoding: gzip".
+ */
+function kyasshu_gzip_is_valid( string $gz, string $original ): bool {
+    if ( strncmp( $gz, "\x1f\x8b", 2 ) !== 0 ) return false;
+    $plain = @gzdecode( $gz );
+    return is_string( $plain ) && $plain === $original;
+}
+
+/**
+ * True if the page is already compressed (an output handler such as ob_gzhandler() of another
+ * plugin ran inside Kyasshu's buffer). Such bytes must never become index.html: the plain copy
+ * would be binary and every variant would be compressed twice.
+ * zlib.output_compression is not a problem: it runs outside Kyasshu's buffer, so the buffer is
+ * plain text even though PHP will send "Content-Encoding: gzip".
+ */
+function kyasshu_buffer_is_compressed( string $buffer ): bool {
+    // gzip and zstd have magic bytes; deflate (zlib) starts with 0x78
+    if ( strncmp( $buffer, "\x1f\x8b", 2 ) === 0 || strncmp( $buffer, "\x28\xb5\x2f\xfd", 4 ) === 0 ) return true;
+    if ( strlen( $buffer ) > 1 && $buffer[0] === "\x78" && ( ( ord( $buffer[0] ) << 8 ) | ord( $buffer[1] ) ) % 31 === 0 ) return true;
+
+    // Brotli has no magic bytes: trust a Content-Encoding header that does not come from
+    // zlib.output_compression
+    foreach ( headers_list() as $h ) {
+        if ( stripos( $h, 'Content-Encoding:' ) !== 0 ) continue;
+        $enc = strtolower( trim( substr( $h, 17 ) ) );
+        if ( $enc === '' || $enc === 'identity' ) continue;
+        if ( $enc === 'gzip' && ini_get( 'zlib.output_compression' ) ) continue;
+        return true;
+    }
+    return false;
+}
+
 /* =================================================================
  * Compressors (each returns the compressed bytes, or null).
  * $how overrides the detected method (used by the capability test).
@@ -274,6 +368,7 @@ function kyasshu_cli_compress( string $bin, array $args, string $data, string $d
     $tmp_in  = $dir . 'kyasshu-src.tmp.' . bin2hex( random_bytes( 8 ) );
     $tmp_out = $tmp_in . '.out';
     if ( @file_put_contents( $tmp_in, $data ) === false ) {
+        kyasshu_cli_error( 'temp file could not be written in ' . $dir );
         @unlink( $tmp_in );
         return null;
     }
@@ -284,11 +379,13 @@ function kyasshu_cli_compress( string $bin, array $args, string $data, string $d
 
     $result = false;
     if ( $r === null ) {
-        kyasshu_log( 'CLI ERROR: could not start ' . basename( $bin ) );
+        if ( kyasshu_cli_error() === '' ) kyasshu_cli_error( 'could not start ' . $bin );
+        kyasshu_log( 'CLI ERROR: could not start ' . basename( $bin ) . ': ' . kyasshu_cli_error() );
     } elseif ( $r[0] !== 0 ) {
         kyasshu_log( 'CLI ERROR: ' . basename( $bin ) . ' exit code ' . $r[0] );
     } elseif ( ! is_file( $tmp_out ) ) {
-        kyasshu_log( 'CLI ERROR: ' . basename( $bin ) . ' wrote no output file' );
+        kyasshu_cli_error( basename( $bin ) . ' wrote no output file (' . $tmp_out . ')' );
+        kyasshu_log( 'CLI ERROR: ' . kyasshu_cli_error() );
     } else {
         $result = file_get_contents( $tmp_out );
     }
@@ -362,8 +459,9 @@ function kyasshu_write_variants( string $path, string $content, callable $write 
     $caps = kyasshu_capabilities();
 
     if ( $caps['gzip'] !== '' ) {
-        $gz = gzencode( $content, 6 );
-        if ( $gz !== false && $write( $path . 'index.html_gzip', $gz ) ) $done[] = 'gzip';
+        // Level 9: the copy is written once and served many times, like Brotli 11 and zstd 19
+        $gz = gzencode( $content, 9, FORCE_GZIP );
+        if ( is_string( $gz ) && kyasshu_gzip_is_valid( $gz, $content ) && $write( $path . 'index.html_gzip', $gz ) ) $done[] = 'gzip';
     }
     if ( $caps['br'] !== '' ) {
         $br = kyasshu_compress_br( $content, $path );
@@ -429,11 +527,15 @@ function kyasshu_dictionary(): ?array {
     $file = kyasshu_dict_dir() . $id . '.dict';
     if ( ! is_readable( $file ) ) return $dict;
 
+    // The id is the SHA-256 of the file: a changed or damaged file is not used
+    $hash_raw = (string) hash_file( 'sha256', $file, true );
+    if ( rtrim( strtr( base64_encode( $hash_raw ), '+/', '-_' ), '=' ) !== $id ) return $dict;
+
     return $dict = [
         'id'       => $id,
         'file'     => $file,
         'url'      => content_url( 'cache/wp-rocket/dictionary/' . $id . '.dict' ),
-        'hash_raw' => (string) base64_decode( $id . '=' ),
+        'hash_raw' => $hash_raw,
         'size'     => (int) filesize( $file ),
     ];
 }
@@ -459,7 +561,7 @@ function kyasshu_dictionary_link(): void {
  */
 function kyasshu_build_dictionary() {
     $host = preg_replace( '/[^a-zA-Z0-9.-]/', '', (string) parse_url( home_url( '/' ), PHP_URL_HOST ) );
-    if ( $host === '' ) return new WP_Error( 'kyasshu_dict', 'Host der Seite nicht gefunden.' );
+    if ( $host === '' ) return new WP_Error( 'kyasshu_dict', __( 'Host of the site not found.', 'kyasshu' ) );
     $base = KYASSHU_CACHE_ROOT . $host . '/';
 
     // The home page has to be cached: warm it first if needed
@@ -467,7 +569,7 @@ function kyasshu_build_dictionary() {
         wp_remote_get( home_url( '/' ), kyasshu_preload_request_args( 'Dictionary', 30 ) );
     }
     if ( ! is_file( $base . 'index.html' ) ) {
-        return new WP_Error( 'kyasshu_dict', 'Die Startseite ist nicht im Cache. Bitte Cache aufwärmen und erneut versuchen.' );
+        return new WP_Error( 'kyasshu_dict', __( 'The home page is not in the cache. Please warm the cache and try again.', 'kyasshu' ) );
     }
 
     $files = [ $base . 'index.html' ];
@@ -487,7 +589,7 @@ function kyasshu_build_dictionary() {
         if ( strlen( $dict ) >= KYASSHU_DICT_MAX ) break;
     }
     $dict = substr( $dict, 0, KYASSHU_DICT_MAX - 64 );
-    if ( strlen( $dict ) < 1000 ) return new WP_Error( 'kyasshu_dict', 'Zu wenig Inhalt für ein Wörterbuch.' );
+    if ( strlen( $dict ) < 1000 ) return new WP_Error( 'kyasshu_dict', __( 'Not enough content for a dictionary.', 'kyasshu' ) );
 
     $id = '';
     for ( $n = 0; $n < 1000; $n++ ) {
@@ -499,16 +601,17 @@ function kyasshu_build_dictionary() {
             break;
         }
     }
-    if ( $id === '' ) return new WP_Error( 'kyasshu_dict', 'Kein passender Hash gefunden.' );
+    if ( $id === '' ) return new WP_Error( 'kyasshu_dict', __( 'No suitable hash found.', 'kyasshu' ) );
 
     $dir = kyasshu_dict_dir();
-    if ( ! is_dir( $dir ) && ! @mkdir( $dir, 0755, true ) ) {
-        return new WP_Error( 'kyasshu_dict', 'Ordner kann nicht angelegt werden: ' . $dir );
+    if ( ! is_dir( $dir ) && ! wp_mkdir_p( $dir ) ) {
+        /* translators: %s: folder path */
+        return new WP_Error( 'kyasshu_dict', sprintf( __( 'Folder cannot be created: %s', 'kyasshu' ), $dir ) );
     }
     $tmp = $dir . $id . '.dict.tmp.' . uniqid( '', true );
     if ( @file_put_contents( $tmp, $dict ) === false || ! @rename( $tmp, $dir . $id . '.dict' ) ) {
         @unlink( $tmp );
-        return new WP_Error( 'kyasshu_dict', 'Wörterbuch konnte nicht geschrieben werden.' );
+        return new WP_Error( 'kyasshu_dict', __( 'The dictionary could not be written.', 'kyasshu' ) );
     }
     @chmod( $dir . $id . '.dict', 0644 );
     foreach ( (array) glob( $dir . '*.dict' ) as $old ) {
@@ -551,7 +654,7 @@ function kyasshu_rule_paths(): array {
 
     $fs       = rtrim( KYASSHU_CACHE_ROOT, '/' );
     $from_url = '/' . trim( (string) parse_url( content_url( 'cache/wp-rocket' ), PHP_URL_PATH ), '/' );
-    $docroot  = rtrim( (string) ( $_SERVER['DOCUMENT_ROOT'] ?? '' ), '/' );
+    $docroot  = rtrim( isset( $_SERVER['DOCUMENT_ROOT'] ) ? sanitize_text_field( wp_unslash( $_SERVER['DOCUMENT_ROOT'] ) ) : '', '/' );
 
     $web    = $from_url;
     $status = 'unknown';
@@ -625,6 +728,9 @@ set \$kyasshu_base "{$web}/\$host\${uri}index.html";
 set \$kyasshu_file "";
 set \$kyasshu_ce "";
 set \$kyasshu_vary "";
+# A compressed copy is only served next to its plain index.html: a copy left over from a
+# purge or the hourly cleanup would otherwise be served with outdated content
+if (!-f \$document_root\$kyasshu_base) { set \$kyasshu_enc "_none"; set \$kyasshu_dcx "_none"; }
 if (-f \$document_root\$kyasshu_base)                           { set \$kyasshu_file \$kyasshu_base; set \$kyasshu_vary "Accept-Encoding, Available-Dictionary"; }
 if (-f \$document_root\$kyasshu_base\$kyasshu_enc)              { set \$kyasshu_file \$kyasshu_base\$kyasshu_enc; set \$kyasshu_ce \$kyasshu_enc_name; }
 if (-f \$document_root\$kyasshu_base\$kyasshu_dcx\$kyasshu_dict) { set \$kyasshu_file \$kyasshu_base\$kyasshu_dcx\$kyasshu_dict; set \$kyasshu_ce \$kyasshu_dcx_name; }
@@ -675,6 +781,8 @@ function kyasshu_apache_rules(): string {
     $variant = static function ( string $label, array $conds, string $suffix, string $env ) {
         $out = "# {$label}\n"
              . "RewriteCond %{ENV:KYS_OK} =1\n";
+        // A compressed copy is only served next to its plain index.html
+        if ( $suffix !== '' ) $out .= "RewriteCond \"%{ENV:KYS_FS}\" -f\n";
         foreach ( $conds as $c ) $out .= "RewriteCond {$c}\n";
         $out .= "RewriteCond \"%{ENV:KYS_FS}{$suffix}\" -f\n"
               . "RewriteRule ^ \"%{ENV:KYS_WEB}{$suffix}\" [L{$env}]\n";

@@ -1,8 +1,8 @@
 <?php
 namespace YahnisElsts\PluginUpdateChecker\v5p6\Plugin;
 
-
 if ( ! defined( 'ABSPATH' ) ) exit; // No direct access
+
 use YahnisElsts\PluginUpdateChecker\v5p6\InstalledPackage;
 use YahnisElsts\PluginUpdateChecker\v5p6\UpdateChecker as BaseUpdateChecker;
 use YahnisElsts\PluginUpdateChecker\v5p6\Scheduler;

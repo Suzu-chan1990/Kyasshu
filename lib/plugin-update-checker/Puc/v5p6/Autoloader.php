@@ -2,8 +2,8 @@
 
 namespace YahnisElsts\PluginUpdateChecker\v5p6;
 
-
 if ( ! defined( 'ABSPATH' ) ) exit; // No direct access
+
 if ( !class_exists(Autoloader::class, false) ):
 
 	class Autoloader {

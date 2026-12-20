@@ -10,24 +10,24 @@ add_action('template_redirect', 'kyasshu_start_buffer', 0);
  * Visitors can no longer write cache files by sending a "Kyasshu" user agent.
  */
 function kyasshu_is_preloader_request(): bool {
-    $token = isset( $_SERVER['HTTP_X_KYASSHU_PRELOAD'] ) ? (string) $_SERVER['HTTP_X_KYASSHU_PRELOAD'] : '';
+    $token = isset( $_SERVER['HTTP_X_KYASSHU_PRELOAD'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_KYASSHU_PRELOAD'] ) ) : '';
     if ( $token !== '' && hash_equals( kyasshu_preload_token(), $token ) ) {
         return true;
     }
 
-    $ua = isset( $_SERVER['HTTP_USER_AGENT'] ) ? (string) $_SERVER['HTTP_USER_AGENT'] : '';
+    $ua = isset( $_SERVER['HTTP_USER_AGENT'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ) : '';
     if ( strpos( $ua, 'Kyasshu' ) === false ) {
         return false;
     }
-    $remote = (string) ( $_SERVER['REMOTE_ADDR'] ?? '' );
-    $local  = [ '127.0.0.1', '::1', (string) ( $_SERVER['SERVER_ADDR'] ?? '' ) ];
+    $remote = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+    $local  = [ '127.0.0.1', '::1', isset( $_SERVER['SERVER_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['SERVER_ADDR'] ) ) : '' ];
     return $remote !== '' && in_array( $remote, $local, true );
 }
 
 function kyasshu_start_buffer() {
     if ( ! kyasshu_get_setting('kyasshu_enabled', 1) ) return;
     if ( is_user_logged_in() || is_admin() ) return;
-    if ( ( $_SERVER['REQUEST_METHOD'] ?? '' ) !== 'GET' ) return;
+    if ( ( isset( $_SERVER['REQUEST_METHOD'] ) ? sanitize_key( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) : '' ) !== 'get' ) return;
     if ( is_search() || is_404() ) {
         kyasshu_log("SKIP: Search or 404");
         return;
@@ -45,7 +45,7 @@ function kyasshu_start_buffer() {
     // TRAFFIC SHIELD: ignore known tracking parameters.
     // Parameters that select different content (p, page_id, cat, tag) are NOT ignored:
     // otherwise /?p=123 could be cached as the home page.
-    $params = $_GET;
+    $params = $_GET; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only the parameter names are checked, nothing is processed.
     $ignore = [
         // Marketing / tracking
         'fbclid', 'gclid', 'utm_source', 'utm_medium', 'utm_campaign',
@@ -92,7 +92,9 @@ function kyasshu_start_buffer() {
  * Decoded request path, as used for the cache directory (nginx matches the decoded $uri).
  */
 function kyasshu_request_path(): string {
-    $path = parse_url( (string) ( $_SERVER['REQUEST_URI'] ?? '/' ), PHP_URL_PATH );
+    // The raw path is needed: the cache folder must match the decoded \$uri nginx and Apache look at.
+    // Path traversal ("..") is refused by the callers, the host is reduced to plain characters.
+    $path = parse_url( isset( $_SERVER['REQUEST_URI'] ) ? (string) wp_unslash( $_SERVER['REQUEST_URI'] ) : '/', PHP_URL_PATH ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
     $path = urldecode( is_string( $path ) && $path !== '' ? $path : '/' );
     return $path;
 }
@@ -132,6 +134,13 @@ function kyasshu_write_cache($buffer) {
         return $buffer;
     }
 
+    // Already compressed by another output handler: caching it would store binary data as
+    // index.html and compress every variant twice
+    if ( kyasshu_buffer_is_compressed( $buffer ) ) {
+        kyasshu_log( 'SKIP: Output is already compressed (another output handler inside the cache buffer)' );
+        return $buffer;
+    }
+
     // White-screen protection: unusually short output (e.g. fatal error) is not cached.
     // Fragments that are short on purpose (theme card packets) lower the limit via the filter.
     $min = max( 1, (int) apply_filters( 'kyasshu_min_length', 1000 ) );
@@ -146,7 +155,7 @@ function kyasshu_write_cache($buffer) {
         if ( !empty($min) ) $content = $min;
     }
 
-    $host = preg_replace('/[^a-zA-Z0-9.-]/', '', (string) ( $_SERVER['HTTP_HOST'] ?? '' ));
+    $host = preg_replace('/[^a-zA-Z0-9.-]/', '', isset( $_SERVER['HTTP_HOST'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) : '');
     if ( $host === '' ) return $buffer;
 
     $uri = kyasshu_request_path();
@@ -158,7 +167,7 @@ function kyasshu_write_cache($buffer) {
     $path = KYASSHU_CACHE_ROOT . $host . $uri;
     if ( substr($path, -1) !== '/' ) $path .= '/';
 
-    if ( ! is_dir( $path ) && ! @mkdir( $path, 0755, true ) && ! is_dir( $path ) ) {
+    if ( ! is_dir( $path ) && ! wp_mkdir_p( $path ) ) {
         kyasshu_log("ERROR: mkdir failed for $path");
         return $buffer;
     }
@@ -178,6 +187,7 @@ function kyasshu_write_cache($buffer) {
     // Write to a temp file, then rename: nginx never sees a half-written file.
     $write = static function ( string $target, string $data ) use ( $path ): bool {
         $tmp = $path . basename( $target ) . '.tmp.' . uniqid( '', true );
+        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- atomic cache write (temp file + rename), WP_Filesystem has no rename.
         if ( @file_put_contents( $tmp, $data ) === false ) {
             @unlink( $tmp );
             return false;

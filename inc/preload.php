@@ -31,8 +31,8 @@ function kyasshu_trigger_preload() {
                     if ($count >= 5000) break;
                     $loc = (string) $url_node->loc;
 
-                    // Skip numeric video URLs (Hydro redirects)
-                    if (preg_match('/\/[0-9]+\/?$/', $loc)) continue;
+                    // Skip numeric short links (redirects of Hydro Shortlinks)
+                    if ( kyasshu_skip_url( $loc ) ) continue;
 
                     $urls[] = $loc;
                     $count++;
@@ -48,6 +48,15 @@ function kyasshu_trigger_preload() {
     wp_clear_scheduled_hook( 'kyasshu_preload_batch' );
     wp_schedule_single_event( time() + 5, 'kyasshu_preload_batch' );
     kyasshu_log( 'PRELOAD queued: ' . count( $urls ) . ' URLs' );
+}
+
+/**
+ * True for URLs the preloader leaves out. With Hydro Shortlinks active, URLs ending in a number
+ * are its redirects, not pages. Filter "kyasshu_preload_skip_url" for own rules.
+ */
+function kyasshu_skip_url( string $url ): bool {
+    $skip = function_exists( 'hydro_create_or_get_shortlink' ) && preg_match( '#/[0-9]+/?$#', $url );
+    return (bool) apply_filters( 'kyasshu_preload_skip_url', $skip, $url );
 }
 
 function kyasshu_run_preload_batch() {

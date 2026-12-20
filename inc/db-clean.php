@@ -13,6 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
  */
 function kyasshu_db_cleanup() {
     global $wpdb;
+    // phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- batched cleanup of core tables; IDs are cast to integers, table names come from $wpdb.
     $count    = 0;
     $deadline = microtime( true ) + 20;
     $batch    = 500;
@@ -49,6 +50,7 @@ function kyasshu_db_cleanup() {
     delete_expired_transients( true );
     $after  = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->options} WHERE option_name LIKE '\\_transient\\_%'" );
     $count += max( 0, $before - $after );
+    // phpcs:enable
 
     return $count;
 }

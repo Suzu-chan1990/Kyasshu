@@ -4,6 +4,12 @@
 *.conf text eol=lf
 *.png binary
 *.webp binary
+*.mo binary
+*.js text eol=lf
+*.css text eol=lf
+*.txt text eol=lf
+*.po text eol=lf
+*.pot text eol=lf
 
 # Not part of the plugin ZIP built with "git archive"
 /assets export-ignore

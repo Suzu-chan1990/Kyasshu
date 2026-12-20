@@ -12,4 +12,4 @@ function kyasshu_hb_frequency( $settings ) {
     if ( ! kyasshu_get_setting('kyasshu_hb_limit', 0) ) return $settings;
     $settings['interval'] = 60; 
     return $settings;
-}
+}

@@ -2,8 +2,8 @@
 
 namespace YahnisElsts\PluginUpdateChecker\v5p6\Theme;
 
-
 if ( ! defined( 'ABSPATH' ) ) exit; // No direct access
+
 use YahnisElsts\PluginUpdateChecker\v5p6\Update as BaseUpdate;
 
 if ( !class_exists(Update::class, false) ):

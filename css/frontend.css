@@ -1,0 +1,15 @@
+/* Kyasshu – YouTube facade (click to load) */
+.kyasshu-yt-facade {
+    position: relative; width: 100%; aspect-ratio: 16/9;
+    background-size: cover; background-position: center; background-color: #000;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    border-radius: 8px; overflow: hidden; margin-bottom: 20px;
+}
+.kyasshu-yt-facade .play-btn {
+    background: rgba(255,0,0,0.8); color: #fff; border: none;
+    border-radius: 50%; width: 68px; height: 68px; font-size: 24px;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform 0.2s; box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+}
+.kyasshu-yt-facade:hover .play-btn { transform: scale(1.1); background: #f00; }
+.kyasshu-yt-facade iframe { width: 100%; height: 100%; }

@@ -58,8 +58,17 @@ function kyasshu_on_post_save($post_id) {
         kyasshu_purge_url(get_author_posts_url($author_id));
     }
 
-    $v = (int) get_option( 'mag_grid_version', '1' );
-    update_option( 'mag_grid_version', $v + 1 );
+    kyasshu_bump_grid_version();
+}
+
+/**
+ * "My Artist Grid" keeps a version number for its own browser cache. It is only raised where
+ * that plugin created it, so other sites get no extra option.
+ */
+function kyasshu_bump_grid_version(): void {
+    $v = get_option( 'mag_grid_version', false );
+    if ( $v === false ) return;
+    update_option( 'mag_grid_version', (int) $v + 1 );
 }
 
 /**
@@ -70,11 +79,14 @@ function kyasshu_dependent_urls(): array {
     if ( is_array( $urls ) ) return $urls;
     global $wpdb;
     $like = '%' . $wpdb->esc_like( '[artist_grid' ) . '%';
+    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- result is kept in a transient for a day.
     $ids  = $wpdb->get_col( $wpdb->prepare(
         "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'page' AND post_status = 'publish' AND post_content LIKE %s LIMIT 20",
         $like
     ) );
     $urls = array_values( array_filter( array_map( fn( $id ) => (string) get_permalink( (int) $id ), (array) $ids ) ) );
+    /** Filter: extra pages that show content of every post and are purged with each save. */
+    $urls = array_values( array_filter( array_map( 'strval', (array) apply_filters( 'kyasshu_dependent_urls', $urls ) ) ) );
     set_transient( 'kyasshu_dependent_urls', $urls, DAY_IN_SECONDS );
     return $urls;
 }
@@ -180,7 +192,7 @@ function kyasshu_purge_url($url) {
     if ( ! is_string($path_rel) || $path_rel === '' ) $path_rel = '/';
     if ( strpos($path_rel, '..') !== false ) return; // block path traversal
     $host = parse_url($url, PHP_URL_HOST);
-    if(empty($host)) $host = (string) ( $_SERVER['HTTP_HOST'] ?? '' );
+    if(empty($host)) $host = isset( $_SERVER['HTTP_HOST'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) : '';
     $host = preg_replace('/[^a-zA-Z0-9.-]/', '', $host);
 
     $dir = KYASSHU_CACHE_ROOT . $host . $path_rel;
@@ -198,67 +210,102 @@ function kyasshu_purge_url($url) {
 }
 
 /**
+ * True for the files Kyasshu itself writes into a page folder: index.html, its compressed
+ * copies (index.html_gzip, _br, _zst, _dcb_<id>, _dcz_<id>), the lock file and temp files.
+ * Nothing else in the cache folder is touched (other plugins may use wp-content/cache too).
+ */
+function kyasshu_is_cache_file( string $name ): bool {
+    return $name === 'index.html'
+        || str_starts_with( $name, 'index.html_' )
+        || $name === '.kyasshu-lock'
+        || str_contains( $name, '.tmp.' );
+}
+
+/**
+ * Walks the cache folder (without the dictionary and the debug log) and calls $fn for every
+ * cache file; folders that end up empty are removed when $prune is true.
+ * Pure PHP, no shell commands. Returns false if the folder could not be read.
+ *
+ * @param callable(SplFileInfo):void $fn
+ */
+function kyasshu_walk_cache( callable $fn, bool $prune = false ): bool {
+    $root = rtrim( KYASSHU_CACHE_ROOT, '/' );
+    if ( ! is_dir( $root ) ) return true;
+    try {
+        $it = new RecursiveIteratorIterator(
+            new RecursiveCallbackFilterIterator(
+                new RecursiveDirectoryIterator( $root, FilesystemIterator::SKIP_DOTS ),
+                static function ( SplFileInfo $f ) use ( $root ): bool {
+                    // The compression dictionary survives a purge and the cleanup
+                    if ( $f->isDir() && $f->getPathname() === $root . '/dictionary' ) return false;
+                    return ! $f->isLink();
+                }
+            ),
+            RecursiveIteratorIterator::CHILD_FIRST
+        );
+        foreach ( $it as $file ) {
+            if ( $file->isDir() ) {
+                // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- only empty folders, the call fails otherwise.
+                if ( $prune ) @rmdir( $file->getPathname() );
+                continue;
+            }
+            if ( kyasshu_is_cache_file( $file->getFilename() ) ) $fn( $file );
+        }
+    } catch ( Throwable $e ) {
+        kyasshu_log( 'ERROR: cache folder could not be read: ' . $e->getMessage() );
+        return false;
+    }
+    return true;
+}
+
+/**
  * Deletes all cached pages.
  *
  * @param bool $preload Start the preloader afterwards (false on deactivation).
  */
 function kyasshu_purge_all( $preload = true ) {
-    if ( is_dir( KYASSHU_CACHE_ROOT ) ) {
-        if ( function_exists('exec') ) {
-             $root = rtrim(KYASSHU_CACHE_ROOT, '/');
-             @exec("find " . escapeshellarg($root) . " -name '*.html' -delete");
-             @exec("find " . escapeshellarg($root) . " -name '*.html_gzip' -delete");
-             @exec("find " . escapeshellarg($root) . " -name '*.html_br' -delete");
-             @exec("find " . escapeshellarg($root) . " -name '*.html_zst' -delete");
-             @exec("find " . escapeshellarg($root) . " -name '*.html_dc[bz]_*' -delete");
-             @exec("find " . escapeshellarg($root) . " -name '*.tmp.*' -delete");
-             kyasshu_log("PURGE ALL (Shell exec)");
-        } else {
-             kyasshu_rrmdir( KYASSHU_CACHE_ROOT );
-             @mkdir( KYASSHU_CACHE_ROOT, 0755, true );
-             kyasshu_log("PURGE ALL (PHP Recursive)");
-        }
-    }
-    $v = (int) get_option( 'mag_grid_version', '1' );
-    update_option( 'mag_grid_version', $v + 1 );
+    $count = 0;
+    kyasshu_walk_cache( static function ( SplFileInfo $f ) use ( &$count ) {
+        // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- cache files written by Kyasshu.
+        if ( @unlink( $f->getPathname() ) ) $count++;
+    }, true );
+    delete_transient( 'kyasshu_stats' );
+    kyasshu_log( "PURGE ALL ($count files)" );
+
+    kyasshu_bump_grid_version();
     if ( function_exists( 'wp_cache_flush' ) ) wp_cache_flush();
-    if ( class_exists('autoptimizeCache') ) autoptimizeCache::clearall();
+    if ( class_exists( 'autoptimizeCache' ) ) autoptimizeCache::clearall();
     if ( $preload ) {
-        do_action('kyasshu_after_flush');
+        do_action( 'kyasshu_after_flush' );
     }
 }
 
-function kyasshu_rrmdir($dir) { 
-   if (is_dir($dir)) { 
-     $objects = scandir($dir); 
-     foreach ($objects as $object) { 
-       if ($object != "." && $object != "..") { 
-         if (strpos($object, '.log') !== false) continue;
-         if ($object === 'dictionary') continue; // the compression dictionary survives a purge
-         if (is_dir($dir . DIRECTORY_SEPARATOR . $object) && !is_link($dir . "/" . $object))
-           kyasshu_rrmdir($dir . DIRECTORY_SEPARATOR . $object);
-         else
-           @unlink($dir . DIRECTORY_SEPARATOR . $object); 
-       } 
-     }
-     @rmdir($dir); 
-   } 
-}
-
+/**
+ * Number and size of the cache files (cached for five minutes: walking a big cache on every
+ * admin page view would be slow).
+ *
+ * @return array{pages:string,count:string,size:string}
+ */
 function kyasshu_get_stats() {
-    $root = KYASSHU_CACHE_ROOT;
-    if ( ! is_dir($root) ) return ['count' => 0, 'size' => '0 B'];
-
-    $count = 0; $size = 0;
-    if ( function_exists('exec') ) {
-        $size_cmd = "du -sb " . escapeshellarg($root) . " | cut -f1";
-        $size = (float) @exec($size_cmd);
-        $count_cmd = "find " . escapeshellarg($root) . " -type f | wc -l";
-        $count = (int) @exec($count_cmd);
+    $stats = get_transient( 'kyasshu_stats' );
+    if ( ! is_array( $stats ) || ! isset( $stats['pages'] ) ) {
+        $count = 0;
+        $pages = 0;
+        $size  = 0;
+        kyasshu_walk_cache( static function ( SplFileInfo $f ) use ( &$count, &$pages, &$size ) {
+            // Lock and temp files are no cache files for the visitor; one index.html = one page
+            $name = $f->getFilename();
+            if ( $name === '.kyasshu-lock' || str_contains( $name, '.tmp.' ) ) return;
+            $count++;
+            if ( $name === 'index.html' ) $pages++;
+            $size += (int) $f->getSize();
+        } );
+        $stats = [ 'count' => $count, 'pages' => $pages, 'size' => $size ];
+        set_transient( 'kyasshu_stats', $stats, 5 * MINUTE_IN_SECONDS );
     }
-    if ($size > 1073741824) $formatted = round($size / 1073741824, 2) . ' GB';
-    elseif ($size > 1048576) $formatted = round($size / 1048576, 2) . ' MB';
-    else $formatted = $size . ' B';
-
-    return ['count' => number_format($count, 0, ',', '.'), 'size' => $formatted];
-}
+    return [
+        'pages' => number_format_i18n( (int) $stats['pages'] ),
+        'count' => number_format_i18n( (int) $stats['count'] ),
+        'size'  => size_format( (int) $stats['size'], 1 ) ?: '0 B',
+    ];
+}

@@ -1,8 +1,8 @@
 <?php
 namespace YahnisElsts\PluginUpdateChecker\v5p6\Vcs;
 
-
 if ( ! defined( 'ABSPATH' ) ) exit; // No direct access
+
 if ( !class_exists(Reference::class, false) ):
 
 	/**

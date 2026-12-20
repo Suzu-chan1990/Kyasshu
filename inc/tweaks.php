@@ -1,21 +1,47 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit;
 
+/*
+ * Frontend tweaks. Every tweak has its own switch on the "Frontend" tab.
+ * The five site tweaks (YouTube facade, rendering CSS, title-only search, no row counting,
+ * no 404 guessing) change how the site itself behaves: they are off for new installs and on
+ * for installs that had them before they got switches (see kyasshu_site_tweak_keys()).
+ */
+
 add_action('init', 'kyasshu_tweaks_init');
 add_action('wp_head', 'kyasshu_head_optimizations', 1);
-add_action('wp_footer', 'kyasshu_footer_scripts');
+add_action('wp_enqueue_scripts', 'kyasshu_frontend_assets');
 
-// 1. YouTube Facade Hook
+// 1. YouTube facade (click to load)
 add_filter('the_content', 'kyasshu_youtube_facade', 20);
 
-// 2. Rendering Fix (Infinite Scroll CSS)
-add_action('wp_head', 'kyasshu_rendering_fix', 99);
-
-// 3. Pagination & DB Performance Hooks
-add_filter('pre_get_posts', 'kyasshu_optimize_infinite_scroll', 100);
-add_filter('do_redirect_guess_404_permalink', '__return_false');
+// 3. Pagination & DB performance
+add_action('pre_get_posts', 'kyasshu_optimize_infinite_scroll', 100);
+add_filter('do_redirect_guess_404_permalink', 'kyasshu_guess_404_permalink');
 add_filter('posts_search', 'kyasshu_limit_search_to_titles', 500, 2);
 
+/** On/off state of a site tweak (a key that was never written counts as on, see above). */
+function kyasshu_tweak_on( string $key ): bool {
+    return (bool) kyasshu_get_setting( $key, 1 );
+}
+
+/** Scripts and styles of the frontend tweaks, from the plugin folder (nothing from a CDN). */
+function kyasshu_frontend_assets() {
+    if ( kyasshu_get_setting( 'kyasshu_instant_page', 1 ) ) {
+        // instant.page 5.2.0 (MIT license), bundled: preloads a link when the pointer rests on it
+        wp_enqueue_script_module( 'kyasshu-instantpage', KYASSHU_URL . 'js/instantpage.js', [], '5.2.0' );
+    }
+    if ( kyasshu_tweak_on( 'kyasshu_yt_facade' ) ) {
+        wp_enqueue_style( 'kyasshu-frontend', KYASSHU_URL . 'css/frontend.css', [], KYASSHU_VERSION );
+        wp_enqueue_script( 'kyasshu-yt-facade', KYASSHU_URL . 'js/yt-facade.js', [], KYASSHU_VERSION, [ 'in_footer' => true, 'strategy' => 'defer' ] );
+    }
+    if ( kyasshu_tweak_on( 'kyasshu_render_fix' ) ) {
+        // "auto" keeps the real card height once rendered: no jumping while the grid scrolls and reloads
+        wp_register_style( 'kyasshu-render-fix', false, [], KYASSHU_VERSION );
+        wp_enqueue_style( 'kyasshu-render-fix' );
+        wp_add_inline_style( 'kyasshu-render-fix', 'article,.post,.type-post,.status-publish{content-visibility:auto;contain-intrinsic-size:auto 420px}' );
+    }
+}
 
 // --- INIT & BASE TWEAKS ---
 function kyasshu_tweaks_init() {
@@ -64,6 +90,7 @@ function kyasshu_head_optimizations() {
 
 // --- FEATURE 1: YOUTUBE FACADE (Click-to-Load) ---
 function kyasshu_youtube_facade($content) {
+    if ( ! kyasshu_tweak_on( 'kyasshu_yt_facade' ) ) return $content;
     if ( is_feed() || is_preview() || is_admin() ) return $content;
 
     return preg_replace_callback('/<iframe.*?src="(?:https?:)?\/\/(?:www\.)?(?:youtube\.com\/embed\/|youtube-nocookie\.com\/embed\/)([a-zA-Z0-9_-]+)".*?><\/iframe>/i', function($matches) {
@@ -73,32 +100,26 @@ function kyasshu_youtube_facade($content) {
         $hq  = "https://i.ytimg.com/vi/$video_id/hqdefault.jpg";
 
         return '<div class="kyasshu-yt-facade" data-id="' . esc_attr( $video_id ) . '" style="background-image:url(' . esc_url( $max ) . '),url(' . esc_url( $hq ) . ');">
-                    <button class="play-btn" aria-label="Play Video">▶</button>
+                    <button type="button" class="play-btn" aria-label="' . esc_attr__( 'Play video', 'kyasshu' ) . '">▶</button>
                 </div>';
     }, $content);
 }
 
-// --- FEATURE 2: BROWSER RENDERING (CSS) ---
-function kyasshu_rendering_fix() {
-    ?>
-    <style>
-        /* "auto" keeps the real card height once rendered: no jumping while the grid scrolls and reloads */
-        article, .post, .type-post, .status-publish {
-            content-visibility: auto;
-            contain-intrinsic-size: auto 420px;
-        }
-    </style>
-    <?php
-}
-
 // --- FEATURE 3: PAGINATION OPTIMIZER ---
 function kyasshu_optimize_infinite_scroll($query) {
+    if ( ! kyasshu_tweak_on( 'kyasshu_no_found_rows' ) ) return;
     if (is_admin() || !$query->is_main_query()) return;
     $query->set('no_found_rows', true);
 }
 
 // --- FEATURE 4: DB PROTECTION (Search & 404) ---
+/** Turns off WordPress' guessing of a similar URL for a 404 (a slow LIKE query on big sites). */
+function kyasshu_guess_404_permalink( $guess ) {
+    return kyasshu_tweak_on( 'kyasshu_no_guess_404' ) ? false : $guess;
+}
+
 function kyasshu_limit_search_to_titles( $search, $wp_query ) {
+    if ( ! kyasshu_tweak_on( 'kyasshu_search_titles' ) ) return $search;
     if ( ! empty( $search ) && ! is_admin() && $wp_query->is_search() && $wp_query->is_main_query() ) {
         global $wpdb;
         $q = $wp_query->query_vars;
@@ -117,51 +138,4 @@ function kyasshu_limit_search_to_titles( $search, $wp_query ) {
         }
     }
     return $search;
-}
-
-// --- FOOTER SCRIPTS (JS) ---
-function kyasshu_footer_scripts() {
-    if ( kyasshu_get_setting('kyasshu_instant_page', 1) ) {
-        ?>
-        <script src="//instant.page/5.2.0" type="module" integrity="sha384-jnZyxPjiipYXnSU0ygqeac2q7CVYMbh84GO0uHryzYj/+CxJeW6kot584WB+ft8E"></script>
-        <?php
-    }
-    ?>
-    <style>
-        .kyasshu-yt-facade { 
-            position: relative; width: 100%; aspect-ratio: 16/9; 
-            background-size: cover; background-position: center; background-color: #000;
-            cursor: pointer; display: flex; align-items: center; justify-content: center;
-            border-radius: 8px; overflow: hidden; margin-bottom: 20px;
-        }
-        .kyasshu-yt-facade .play-btn { 
-            background: rgba(255,0,0,0.8); color: #fff; border: none; 
-            border-radius: 50%; width: 68px; height: 68px; font-size: 24px; 
-            display: flex; align-items: center; justify-content: center;
-            transition: transform 0.2s; box-shadow: 0 4px 15px rgba(0,0,0,0.4);
-        }
-        .kyasshu-yt-facade:hover .play-btn { transform: scale(1.1); background: #f00; }
-        .kyasshu-yt-facade iframe { width: 100%; height: 100%; }
-    </style>
-    <script>
-    document.addEventListener('DOMContentLoaded', function() {
-        document.body.addEventListener('click', function(e) {
-            if (e.target.closest('.kyasshu-yt-facade')) {
-                var wrap = e.target.closest('.kyasshu-yt-facade');
-                if (wrap.classList.contains('loaded')) return;
-                
-                var vid = wrap.getAttribute('data-id');
-                var iframe = document.createElement('iframe');
-                iframe.src = "https://www.youtube.com/embed/" + vid + "?autoplay=1&rel=0";
-                iframe.width = "100%"; iframe.height = "100%"; iframe.frameBorder = "0"; 
-                iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"; 
-                iframe.allowFullscreen = true;
-                wrap.innerHTML = "";
-                wrap.appendChild(iframe);
-                wrap.classList.add('loaded');
-            }
-        });
-    });
-    </script>
-    <?php
 }
