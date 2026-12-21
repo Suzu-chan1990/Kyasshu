@@ -2,8 +2,8 @@
 /**
  * Plugin Name:       Kyasshu
  * Plugin URI:        https://anime-mitsuketa.tokyo/
- * Description:       Static page cache served by the web server (HTML plus gzip, Brotli, zstd and compression dictionaries DCB/DCZ), preloader and frontend tweaks.
- * Version:           2.9.0
+ * Description:       Static page cache served by the web server (HTML plus gzip, Brotli, zstd and compression dictionaries DCB/DCZ), Redis object cache, preloader and frontend tweaks.
+ * Version:           2.10.0
  * Requires at least: 7.2
  * Requires PHP:      8.4
  * Author:            Saguya
@@ -18,7 +18,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'KYASSHU_VERSION', '2.9.0' );
+define( 'KYASSHU_VERSION', '2.10.0' );
 define( 'KYASSHU_FILE', __FILE__ );
 define( 'KYASSHU_PATH', plugin_dir_path( __FILE__ ) );
 define( 'KYASSHU_URL', plugin_dir_url( __FILE__ ) );
@@ -35,6 +35,7 @@ require_once KYASSHU_PATH . 'inc/cron.php';
 require_once KYASSHU_PATH . 'inc/preload.php';
 require_once KYASSHU_PATH . 'inc/heartbeat.php';
 require_once KYASSHU_PATH . 'inc/tweaks.php';
+require_once KYASSHU_PATH . 'inc/object-cache.php';
 require_once KYASSHU_PATH . 'inc/db-clean.php';
 require_once KYASSHU_PATH . 'inc/dashboard.php';
 
@@ -233,6 +234,8 @@ function kyasshu_site_tweak_keys(): array {
 function kyasshu_deactivate() {
     // Remove cached HTML so nginx does not keep serving stale pages, but do not preload.
     kyasshu_purge_all( false );
+    // The object cache drop-in would keep running without the plugin: remove it (only Kyasshu's own)
+    kyasshu_oc_disable();
     wp_clear_scheduled_hook( 'kyasshu_gc_event' );
     wp_clear_scheduled_hook( 'kyasshu_preload_batch' );
     wp_clear_scheduled_hook( 'kyasshu_rewarm' );
@@ -270,4 +273,4 @@ function kyasshu_log($msg) {
         // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- append-only debug log in the cache folder.
         @file_put_contents($log_file, $entry, FILE_APPEND | LOCK_EX);
     }
-}
+}

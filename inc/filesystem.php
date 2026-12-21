@@ -273,7 +273,8 @@ function kyasshu_purge_all( $preload = true ) {
     kyasshu_log( "PURGE ALL ($count files)" );
 
     kyasshu_bump_grid_version();
-    if ( function_exists( 'wp_cache_flush' ) ) wp_cache_flush();
+    // The object cache is not touched: it has its own "Clear object cache" button. Flushing it with
+    // every page purge would throw away the whole Redis cache of the site for nothing.
     if ( class_exists( 'autoptimizeCache' ) ) autoptimizeCache::clearall();
     if ( $preload ) {
         do_action( 'kyasshu_after_flush' );

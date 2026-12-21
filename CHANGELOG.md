@@ -2,12 +2,32 @@
 
 All notable changes to Kyasshu are listed here.
 
+## [2.10.0] - 2026-12-21
+
+### Added
+- Redis object cache: Kyasshu installs its own drop-in (`dropins/object-cache.php` -> `wp-content/object-cache.php`) from the new "Object cache" tab and removes it when switched off, deactivated or uninstalled. A newer drop-in from a plugin update replaces the old copy automatically.
+- Full object cache API including `wp_cache_*_multiple()`, `wp_cache_flush_group()`, `wp_cache_flush_runtime()`, global and non-persistent groups and multisite (`switch_to_blog`).
+- Key prefix per site set automatically from the site address plus four characters of the installation path (e.g. `vtubes_tokyo_3f9a`), written into the drop-in on installation and kept on updates; `KYASSHU_REDIS_PREFIX` overrides it, a hash is the fallback. Flushing deletes only this prefix with SCAN + UNLINK.
+- "Redis is shared with other sites": a read-only sample of Redis finds keys of other sites; the tab warns, switching the object cache on turns the shared mode on by itself; in shared mode every key expires after one day at the latest unless `KYASSHU_REDIS_MAXTTL` is set. The switch is written into the drop-in.
+- The Object cache tab shows the `wp-config.php` lines filled with the values the site uses right now.
+- Settings via `KYASSHU_REDIS_*` constants and an emergency switch `KYASSHU_OBJECT_CACHE_DISABLE`.
+- Fallback: without the redis extension, or when Redis cannot be reached, the drop-in defines nothing and WordPress uses its own cache. A Redis error during a request ends Redis use for that request only.
+- Object cache status in the overview's system table.
+- Database tab: autoload report of the 30 biggest options with size and owner (found by searching the code of all installed plugins, must-use plugins and themes, with status active, inactive, must-use, theme or not installed; cached for a day); autoloading can be switched off per option (value kept, undo list); options WordPress needs are locked.
+- Database tab: orphaned post, comment, term and user meta and term relationships of deleted posts – read-only analysis and deletion in batches of 1000 rows (20 s per click).
+
+### Changed
+- `kyasshu_purge_all()` no longer calls `wp_cache_flush()`: clearing pages does not throw away the object cache any more.
+- Another plugin's `object-cache.php` is never overwritten or removed.
+- The database cleanup drops cached copies of the affected groups from a persistent object cache.
+
 ## [2.9.0] - 2026-12-20
 
 ### Fixed
 - nginx and Apache: a compressed copy (`index.html_gzip`, `_br`, `_zst`, `_dcb_*`, `_dcz_*`) was served even when its plain `index.html` was gone – for example after a single purge or when the hourly cleanup had removed the page a moment before its copies. The visitor then got an outdated page until the next cleanup run. A copy is now only delivered next to its `index.html`. **Replace the Kyasshu block in the server config with the new rules.**
 - When another plugin compressed the page inside Kyasshu's output buffer (`ob_gzhandler()` and similar), the gzip bytes were stored as `index.html` and every copy was compressed twice. Such output is not cached any more (gzip/zstd/deflate magic bytes, or a `Content-Encoding` header that does not come from `zlib.output_compression`).
 - Reactivating the plugin reset every setting to its default; only missing settings are written now.
+- Overview and dashboard widget count cached pages; the number of files is shown below.
 - Brotli, DCB and the zstd CLI were shown as missing on servers with `open_basedir` (Froxlor, Plesk, ISPConfig): `proc_open()` failed because PHP may not open `/dev/null` there. CLI tools are now started with pipes only and a fixed `PATH` (PHP-FPM clears the environment); stderr of a failed run goes to the debug log.
 
 ### Changed

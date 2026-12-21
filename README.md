@@ -11,7 +11,7 @@ Static page cache for WordPress on nginx and Apache. Kyasshu saves every page as
 
 Only Kyasshu's own preloader writes cache files. A normal visitor can never fill the cache with a broken, personal or half-loaded page.
 
-Current version: `2.9.0` – see [CHANGELOG.md](CHANGELOG.md).
+Current version: `2.10.0` – see [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
@@ -87,6 +87,40 @@ Browsers without dictionary support (currently everything except Chromium-based 
 * `add_filter( 'kyasshu_preload_skip_url', fn( $skip, $url ) => …, 10, 2 )` – URLs the preloader leaves out (default: numeric short links when Hydro Shortlinks is active)
 * `add_filter( 'kyasshu_dependent_urls', … )` – extra pages purged and rewarmed with every save
 * `do_action( 'kyasshu_flush' )` – clears the whole cache
+
+### Redis object cache
+
+* Optional persistent object cache: one click installs Kyasshu's own drop-in `wp-content/object-cache.php`; switching off, deactivating or uninstalling removes it again
+* Helps everything the page cache cannot serve: the admin, logged-in users, pages built for the preloader, WP-Cron and WP-CLI
+* Key prefix per site set automatically: Kyasshu writes it into the drop-in when the object cache is switched on, made from the site address plus four characters of the installation path (e.g. `vtubes_tokyo_3f9a`); kept on updates, `KYASSHU_REDIS_PREFIX` overrides it; clearing deletes only this site's keys (SCAN + UNLINK, never FLUSHDB)
+* "Redis is shared with other sites": Kyasshu samples Redis for keys of other sites, warns, and switches the shared mode on by itself when the object cache is switched on; in shared mode every key expires after one day at the latest (`KYASSHU_REDIS_MAXTTL` overrides it)
+* The Object cache tab shows the `wp-config.php` lines with the values the site uses right now
+* Full object cache API: `*_multiple`, `flush_group`, `flush_runtime`, global and non-persistent groups, multisite
+* Redis missing or gone: WordPress runs with its normal per-request cache, no white screen
+* Never overwrites another plugin's `object-cache.php`
+* "Clear cache" only clears pages; the object cache has its own button
+
+Optional settings in `wp-config.php`:
+
+```php
+define( 'KYASSHU_REDIS_HOST', '127.0.0.1' );          // default
+define( 'KYASSHU_REDIS_PORT', 6379 );                 // default
+define( 'KYASSHU_REDIS_SOCKET', '/run/redis/redis-server.sock' ); // instead of host/port
+define( 'KYASSHU_REDIS_USERNAME', '' );               // ACL user (Redis 6+)
+define( 'KYASSHU_REDIS_PASSWORD', '' );
+define( 'KYASSHU_REDIS_DATABASE', 0 );
+define( 'KYASSHU_REDIS_PREFIX', 'mysite' );           // only to override the automatic prefix
+define( 'KYASSHU_REDIS_TIMEOUT', 1 );                 // seconds
+define( 'KYASSHU_REDIS_MAXTTL', 86400 );              // longest key lifetime, 0 = as WordPress asks
+define( 'KYASSHU_OBJECT_CACHE_DISABLE', true );       // emergency switch
+```
+
+### Database tools
+
+* Autoload report: the 30 biggest options that are loaded on every request, with size and owner – found by searching the code of all installed plugins, must-use plugins and themes for the option name (also names built at runtime, by their stem); options of no installed plugin are marked as leftovers; switch autoloading off per option (the value stays, every change can be undone); options WordPress needs are locked
+* Orphaned data: meta of deleted posts, comments, terms and users and term relationships of deleted posts – read-only analysis, deletion in batches
+* Cleanup of revisions, old auto-drafts, spam comments and expired transients
+* No SQL query cache on purpose: the object cache already keeps query results and knows when they change
 
 ### Frontend tweaks (each with its own switch)
 
@@ -205,7 +239,9 @@ wp kyasshu warmup    # warm the cache and check every file
 ```
 kyasshu/
 ├── kyasshu.php            main file, settings, activation, GitHub updater
-├── uninstall.php          removes settings, options and cache files
+├── inc/object-cache.php   installs, updates and removes the drop-in, object cache tab data
+├── uninstall.php          removes settings, options, cache files and the object cache drop-in
+├── dropins/object-cache.php  Redis object cache drop-in (copied to wp-content when switched on)
 ├── inc/
 │   ├── engine.php         output buffer and cache writer
 │   ├── compress.php       gzip / Brotli / zstd / DCB / DCZ, dictionary, server rules

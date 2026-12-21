@@ -1,9 +1,9 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Kyasshu 2.9.0\n"
+"Project-Id-Version: Kyasshu 2.10.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/kyasshu\n"
-"POT-Creation-Date: 2026-12-20 17:00+0000\n"
+"POT-Creation-Date: 2026-12-21 00:44+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -26,569 +26,888 @@ msgstr ""
 msgid "Compression"
 msgstr ""
 
-#: inc/admin.php:37
-msgid "Preload"
+#: inc/admin.php:37 inc/admin.php:384
+msgid "Object cache"
 msgstr ""
 
 #: inc/admin.php:38
+msgid "Preload"
+msgstr ""
+
+#: inc/admin.php:39
 msgid "Frontend"
 msgstr ""
 
-#: inc/admin.php:39 inc/admin.php:510
+#: inc/admin.php:40
+msgid "Database"
+msgstr ""
+
+#: inc/admin.php:41 inc/admin.php:799
 msgid "Log"
 msgstr ""
 
-#: inc/admin.php:78
+#: inc/admin.php:80
 msgid "Settings saved."
 msgstr ""
 
 #. translators: %s: error message
-#: inc/admin.php:87
+#: inc/admin.php:89
 #, php-format
 msgid "Dictionary: %s"
 msgstr ""
 
 #. translators: %s: error message
-#: inc/admin.php:88
+#: inc/admin.php:90
 msgid "Dictionary built, the cache is being rebuilt."
 msgstr ""
 
-#: inc/admin.php:91
+#: inc/admin.php:93
 msgid "Dictionary removed, the cache is being rebuilt."
 msgstr ""
 
-#: inc/admin.php:100
+#: inc/admin.php:102
 msgid "Cache cleared, preloader started."
 msgstr ""
 
 #. translators: 1: dictionary size, 2: number of pages
-#: inc/admin.php:108
+#: inc/admin.php:110
 #, php-format
 msgid "Dictionary rebuilt (%1$s from %2$d pages), the cache is being rebuilt."
 msgstr ""
 
+#: inc/admin.php:117
+msgid "Object cache switched on. It is used from the next page view."
+msgstr ""
+
+#: inc/admin.php:119
+msgid "Other sites already use this Redis, so the shared mode was switched on as well."
+msgstr ""
+
+#: inc/admin.php:126
+msgid "Object cache switched off."
+msgstr ""
+
+#: inc/admin.php:127
+msgid "wp-content/object-cache.php could not be removed. Delete it yourself."
+msgstr ""
+
+#: inc/admin.php:135
+msgid "Shared mode on: every key of this site expires after one day at the latest."
+msgstr ""
+
+#: inc/admin.php:136
+msgid "Shared mode off."
+msgstr ""
+
+#: inc/admin.php:140
+msgid "The object cache is not running."
+msgstr ""
+
+#: inc/admin.php:142
+msgid "Object cache cleared (only the keys of this site)."
+msgstr ""
+
+#. translators: %s: option name
+#: inc/admin.php:151
+#, php-format
+msgid "%s is autoloaded again."
+msgstr ""
+
+#. translators: %s: option name
+#: inc/admin.php:153
+#, php-format
+msgid "%s is no longer autoloaded; it is loaded only when it is needed."
+msgstr ""
+
+#. translators: %s: number of rows
+#: inc/admin.php:159
+#, php-format
+msgid "Analysis finished: %s orphaned rows."
+msgstr ""
+
+#. translators: %s: number of rows
+#: inc/admin.php:166
+#, php-format
+msgid "%s orphaned rows deleted."
+msgstr ""
+
+#. translators: %s: number of rows
+#: inc/admin.php:167
+msgid "Time limit reached – click again to continue."
+msgstr ""
+
 #. translators: %d: number of removed rows
-#: inc/admin.php:113
+#: inc/admin.php:172
 #, php-format
 msgid "Database cleaned: %d entries."
 msgstr ""
 
-#: inc/admin.php:122
+#: inc/admin.php:181
 msgid "Test entry written."
 msgstr ""
 
-#: inc/admin.php:129
+#: inc/admin.php:188
 msgid "Log cleared."
 msgstr ""
 
-#: inc/admin.php:181
+#: inc/admin.php:240
 msgid "Cache on"
 msgstr ""
 
-#: inc/admin.php:181
+#: inc/admin.php:240
 msgid "Cache off"
 msgstr ""
 
 #. translators: %d: number of active formats (of 5)
-#: inc/admin.php:184
+#: inc/admin.php:243
 #, php-format
 msgid "%d/5 formats active"
 msgstr ""
 
-#: inc/admin.php:190
+#: inc/admin.php:249
 msgid "The cache engine is switched off. Switch it on under \"Cache\"."
 msgstr ""
 
-#: inc/admin.php:222
+#: inc/admin.php:283 inc/admin.php:587
 msgid "Save"
 msgstr ""
 
-#: inc/admin.php:259
+#: inc/admin.php:329
 msgid "Cached pages"
 msgstr ""
 
 #. translators: %s: number of files
-#: inc/admin.php:263
+#: inc/admin.php:333
 #, php-format
 msgid "%s files incl. every compressed copy"
 msgstr ""
 
-#: inc/admin.php:267 inc/dashboard.php:35
+#: inc/admin.php:337 inc/dashboard.php:35
 msgid "Disk space"
 msgstr ""
 
-#: inc/admin.php:271
+#: inc/admin.php:341
 msgid "Preload queue"
 msgstr ""
 
-#: inc/admin.php:273
+#: inc/admin.php:343
 msgid "processed in batches by WP-Cron"
 msgstr ""
 
-#: inc/admin.php:273
+#: inc/admin.php:343
 msgid "nothing pending"
 msgstr ""
 
-#: inc/admin.php:276 inc/admin.php:370
+#: inc/admin.php:346 inc/admin.php:449
 msgid "Dictionary"
 msgstr ""
 
-#: inc/admin.php:277 inc/admin.php:538
+#: inc/admin.php:347 inc/admin.php:390 inc/admin.php:545 inc/admin.php:827
 msgid "off"
 msgstr ""
 
-#: inc/admin.php:278
+#: inc/admin.php:348
 msgid "DCB / DCZ active"
 msgstr ""
 
-#: inc/admin.php:278
+#: inc/admin.php:348
 msgid "switch it on under \"Compression\""
 msgstr ""
 
-#: inc/admin.php:284
+#: inc/admin.php:354
 msgid "Actions"
 msgstr ""
 
-#: inc/admin.php:286
+#: inc/admin.php:356
 msgid "Clear cache"
 msgstr ""
 
-#: inc/admin.php:286
+#: inc/admin.php:356
 msgid "Delete the whole cache and build it again?"
 msgstr ""
 
-#: inc/admin.php:287
+#: inc/admin.php:357 inc/admin.php:782
 msgid "Clean database"
 msgstr ""
 
-#: inc/admin.php:287
+#: inc/admin.php:357 inc/admin.php:782
 msgid "Permanently delete revisions, auto-drafts and spam comments?"
 msgstr ""
 
-#: inc/admin.php:289
+#: inc/admin.php:359
 msgid "\"Clear cache\" deletes every page and starts the preloader. The database cleanup deletes revisions, auto-drafts older than 7 days, spam comments and expired transients – in batches, at most 20 seconds per click."
 msgstr ""
 
-#: inc/admin.php:293 inc/admin.php:351
+#: inc/admin.php:363 inc/admin.php:430
 msgid "Formats on this server"
 msgstr ""
 
-#: inc/admin.php:300
+#: inc/admin.php:370
 msgid "System"
 msgstr ""
 
-#: inc/admin.php:302 inc/admin.php:416
+#: inc/admin.php:372 inc/admin.php:495
 msgid "Cache folder"
 msgstr ""
 
-#: inc/admin.php:303
+#: inc/admin.php:373
 msgid "Log file"
 msgstr ""
 
-#: inc/admin.php:304
+#: inc/admin.php:374
 msgid "Command-line tools"
 msgstr ""
 
 #. translators: %s: PHP function name
-#: inc/admin.php:308
+#: inc/admin.php:378
 #, php-format
 msgid "via %s()"
 msgstr ""
 
-#: inc/admin.php:311
+#: inc/admin.php:381
 msgid "blocked"
 msgstr ""
 
-#: inc/admin.php:325
+#: inc/admin.php:386
+msgid "Redis active"
+msgstr ""
+
+#: inc/admin.php:388
+msgid "another plugin"
+msgstr ""
+
+#: inc/admin.php:404
 msgid "Core & Speed"
 msgstr ""
 
-#: inc/admin.php:327
+#: inc/admin.php:406
 msgid "Cache engine"
 msgstr ""
 
-#: inc/admin.php:327
+#: inc/admin.php:406
 msgid "Switches the whole cache on or off"
 msgstr ""
 
-#: inc/admin.php:328
+#: inc/admin.php:407
 msgid "Smart purge"
 msgstr ""
 
-#: inc/admin.php:328
+#: inc/admin.php:407
 msgid "On save, only delete and rewarm the pages that are affected"
 msgstr ""
 
-#: inc/admin.php:329
+#: inc/admin.php:408
 msgid "HTML minifier"
 msgstr ""
 
-#: inc/admin.php:329
+#: inc/admin.php:408
 msgid "Removes needless whitespace (experimental)"
 msgstr ""
 
-#: inc/admin.php:333
+#: inc/admin.php:412
 msgid "Lifetime & exclusions"
 msgstr ""
 
-#: inc/admin.php:334
+#: inc/admin.php:413
 msgid "Cache timeout (hours)"
 msgstr ""
 
-#: inc/admin.php:336
+#: inc/admin.php:415
 msgid "The hourly cleanup deletes older files. 0 = never."
 msgstr ""
 
-#: inc/admin.php:338
+#: inc/admin.php:417
 msgid "Exclude (URLs, one per line)"
 msgstr ""
 
-#: inc/admin.php:354
+#: inc/admin.php:433
 msgid "gzip and Brotli are always written when available. Every page is then stored as <code>index.html</code> plus <code>_gzip</code>, <code>_br</code>, <code>_zst</code>, <code>_dcb_…</code>, <code>_dcz_…</code>; the web server delivers the best file the browser understands. Every gzip copy is unpacked once and compared with the page before it is stored."
 msgstr ""
 
-#: inc/admin.php:359
+#: inc/admin.php:438
 msgid "Settings"
 msgstr ""
 
-#: inc/admin.php:362
+#: inc/admin.php:441
 msgid "Writes index.html_zst (level 19)"
 msgstr ""
 
-#: inc/admin.php:362
+#: inc/admin.php:441
 msgid "Not available – neither PHP zstd nor the zstd command-line tool"
 msgstr ""
 
-#: inc/admin.php:363
+#: inc/admin.php:442
 msgid "Compression dictionary (DCB / DCZ)"
 msgstr ""
 
-#: inc/admin.php:363
+#: inc/admin.php:442
 msgid "Own dictionary built from the pages of the site. Needs the server rules below."
 msgstr ""
 
-#: inc/admin.php:363
+#: inc/admin.php:442
 msgid "Not available – needs the brotli command-line tool 1.1 or newer, or zstd"
 msgstr ""
 
-#: inc/admin.php:365
+#: inc/admin.php:444
 msgid "A change clears the cache, so every page is written with the new formats."
 msgstr ""
 
-#: inc/admin.php:373
+#: inc/admin.php:452
 msgid "Hash"
 msgstr ""
 
-#: inc/admin.php:374
+#: inc/admin.php:453 inc/admin.php:735
 msgid "Size"
 msgstr ""
 
-#: inc/admin.php:375
+#: inc/admin.php:454
 msgid "Built"
 msgstr ""
 
 #. translators: %s: time span, e.g. "3 hours"
-#: inc/admin.php:377
+#: inc/admin.php:456
 #, php-format
 msgid "%s ago"
 msgstr ""
 
 #. translators: %s: time span, e.g. "3 hours"
-#: inc/admin.php:379
+#: inc/admin.php:458
 msgid "File"
 msgstr ""
 
-#: inc/admin.php:382
+#: inc/admin.php:461
 msgid "Rebuild dictionary"
 msgstr ""
 
-#: inc/admin.php:382
+#: inc/admin.php:461
 msgid "Rebuild the dictionary? The whole cache is rebuilt afterwards."
 msgstr ""
 
-#: inc/admin.php:384
+#: inc/admin.php:463
 msgid "Rebuilding is worth it after big changes to the theme or layout. nginx needs no reload for it."
 msgstr ""
 
-#: inc/admin.php:386
+#: inc/admin.php:465
 msgid "No dictionary yet."
 msgstr ""
 
-#: inc/admin.php:387
+#: inc/admin.php:466
 msgid "Build dictionary"
 msgstr ""
 
-#: inc/admin.php:389
+#: inc/admin.php:468
 msgid "Switched off."
 msgstr ""
 
-#: inc/admin.php:390
+#: inc/admin.php:469
 msgid "With a dictionary the browser already knows header, navigation and footer – every further page is only a fraction of its size. Works in Chromium browsers over HTTPS; all others get zstd, Brotli or gzip."
 msgstr ""
 
-#: inc/admin.php:396
+#: inc/admin.php:475
 msgid "Server rules"
 msgstr ""
 
-#: inc/admin.php:406
+#: inc/admin.php:485
 msgid "Detected automatically – the rules below are ready for this site."
 msgstr ""
 
-#: inc/admin.php:408
+#: inc/admin.php:487
 msgid "The paths do not clearly match – please check the rules before using them."
 msgstr ""
 
-#: inc/admin.php:410
+#: inc/admin.php:489
 msgid "Document root unknown – the paths come from the WordPress configuration."
 msgstr ""
 
-#: inc/admin.php:414
+#: inc/admin.php:493
 msgid "Web server"
 msgstr ""
 
-#: inc/admin.php:414
+#: inc/admin.php:493
 msgid "unknown"
 msgstr ""
 
-#: inc/admin.php:415
+#: inc/admin.php:494
 msgid "Document root"
 msgstr ""
 
-#: inc/admin.php:417
+#: inc/admin.php:496
 msgid "URL path"
 msgstr ""
 
 #. translators: %s: URL path
-#: inc/admin.php:419
+#: inc/admin.php:498
 #, php-format
 msgid "(WordPress reports <code>%s</code>)"
 msgstr ""
 
-#: inc/admin.php:429
+#: inc/admin.php:508
 msgid "Into the <code>server { }</code> block, before the <code>location</code> blocks, then <code>nginx -t</code> and reload. Replaces an older Kyasshu block (before 2.9.0 a leftover compressed copy could be served without its page)."
 msgstr ""
 
-#: inc/admin.php:433
+#: inc/admin.php:512
 msgid "Into the <code>.htaccess</code> of the WordPress folder, <strong>above</strong> <code># BEGIN WordPress</code> (or into the vhost, which is faster). Needs <code>mod_rewrite</code> and <code>mod_headers</code>; no reload needed."
 msgstr ""
 
-#: inc/admin.php:436
+#: inc/admin.php:515
 msgid "Without these rules the files just sit unused in the cache. A new dictionary needs no change to the rules."
 msgstr ""
 
-#: inc/admin.php:446
+#. translators: %s: list of key prefixes
+#: inc/admin.php:530
+#, php-format
+msgid "This Redis is also used by other sites or programs (keys found with: %s). Switch on \"Redis is shared with other sites\" below."
+msgstr ""
+
+#: inc/admin.php:535
+msgid "Redis object cache"
+msgstr ""
+
+#: inc/admin.php:537
+msgid "Status"
+msgstr ""
+
+#: inc/admin.php:539 inc/admin.php:682 inc/admin.php:827
+msgid "active"
+msgstr ""
+
+#: inc/admin.php:541
+msgid "installed, but not connected"
+msgstr ""
+
+#: inc/admin.php:543
+msgid "another plugin provides the object cache"
+msgstr ""
+
+#. translators: %s: path of the command-line tool
+#: inc/admin.php:548 inc/admin.php:829
+msgid "PHP extension"
+msgstr ""
+
+#: inc/admin.php:549 inc/admin.php:821
+msgid "missing"
+msgstr ""
+
+#: inc/admin.php:552
+msgid "Server"
+msgstr ""
+
+#: inc/admin.php:553
+msgid "Key prefix"
+msgstr ""
+
+#: inc/admin.php:554
+msgid "(from KYASSHU_REDIS_PREFIX in wp-config.php)"
+msgstr ""
+
+#: inc/admin.php:554
+msgid "(set automatically from the site address – nothing to configure)"
+msgstr ""
+
+#: inc/admin.php:556
+msgid "Redis version"
+msgstr ""
+
+#: inc/admin.php:557
+msgid "Memory"
+msgstr ""
+
+#: inc/admin.php:562
+msgid "Hit rate (whole server)"
+msgstr ""
+
+#: inc/admin.php:566
+msgid "Last error"
+msgstr ""
+
+#: inc/admin.php:571
+msgid "Clear object cache"
+msgstr ""
+
+#: inc/admin.php:572
+msgid "Switch off"
+msgstr ""
+
+#: inc/admin.php:572
+msgid "Switch the object cache off and remove wp-content/object-cache.php?"
+msgstr ""
+
+#: inc/admin.php:574
+msgid "Switch on"
+msgstr ""
+
+#: inc/admin.php:580
+msgid "Redis is shared with other sites"
+msgstr ""
+
+#: inc/admin.php:580
+msgid "Switch this on when other WordPress sites or programs use the same Redis. Every site keeps its own key prefix anyway; in shared mode every key of this site also expires after one day at the latest, so one site cannot fill the shared memory."
+msgstr ""
+
+#. translators: %s: list of key prefixes
+#: inc/admin.php:584
+#, php-format
+msgid "Other keys in this Redis: %s"
+msgstr ""
+
+#. translators: %s: list of key prefixes
+#: inc/admin.php:585
+msgid "No keys of other sites found in this Redis."
+msgstr ""
+
+#: inc/admin.php:591
+msgid "wp-content/object-cache.php comes from another plugin. Kyasshu leaves it alone; switch that plugin's object cache off first if you want to use Kyasshu's."
+msgstr ""
+
+#: inc/admin.php:596
+msgid "What it does"
+msgstr ""
+
+#: inc/admin.php:597
+msgid "Pages in Kyasshu's page cache are delivered by the web server without PHP; the object cache speeds up everything else: the admin, logged-in users, building pages for the preloader, WP-Cron and WP-CLI. Options, post data and query results are kept in Redis instead of being loaded from the database on every request."
+msgstr ""
+
+#: inc/admin.php:598
+msgid "\"Clear cache\" only removes pages; the object cache has its own button. Clearing it only deletes the keys of this site, never the rest of the Redis server."
+msgstr ""
+
+#: inc/admin.php:599
+msgid "If Redis cannot be reached, WordPress simply runs without the object cache."
+msgstr ""
+
+#: inc/admin.php:600
+msgid "Settings in wp-config.php (optional)"
+msgstr ""
+
+#: inc/admin.php:615
+msgid "These are the values this site uses right now. Nothing has to be added to wp-config.php: without settings Kyasshu uses 127.0.0.1:6379, database 0 and the prefix made from the site address. Copy a line only to change a value."
+msgstr ""
+
+#: inc/admin.php:626
 msgid "Preloader"
 msgstr ""
 
-#: inc/admin.php:447
+#: inc/admin.php:627
 msgid "Auto preloader"
 msgstr ""
 
-#: inc/admin.php:447
+#: inc/admin.php:627
 msgid "Warms the cache again after every \"Clear cache\""
 msgstr ""
 
 #. translators: %d: number of pending URLs
-#: inc/admin.php:450
+#: inc/admin.php:630
 #, php-format
 msgid "Only the preloader writes cache files – normal visitors never do. It works through a queue with WP-Cron, 20 pages per batch. Pending: <strong>%d</strong>"
 msgstr ""
 
-#: inc/admin.php:454
+#: inc/admin.php:634
 msgid "Sources"
 msgstr ""
 
-#: inc/admin.php:455
+#: inc/admin.php:635
 msgid "Sitemap URL (optional)"
 msgstr ""
 
-#: inc/admin.php:457
+#: inc/admin.php:637
 msgid "Without a sitemap only the home page is preloaded; smart purge rewarms changed posts, their archives and the home page by itself. For everything at once: <code>wp kyasshu warmup</code>."
 msgstr ""
 
-#: inc/admin.php:469
+#: inc/admin.php:649
 msgid "Loading & display"
 msgstr ""
 
-#: inc/admin.php:471
+#: inc/admin.php:651
 msgid "Instant Page"
 msgstr ""
 
-#: inc/admin.php:471
+#: inc/admin.php:651
 msgid "Preloads a link as soon as the pointer rests on it (instant.page, bundled)"
 msgstr ""
 
-#: inc/admin.php:472
+#: inc/admin.php:652
 msgid "Native lazy load"
 msgstr ""
 
-#: inc/admin.php:472
+#: inc/admin.php:652
 msgid "Images in the content only load when they become visible"
 msgstr ""
 
-#: inc/admin.php:473
+#: inc/admin.php:653
 msgid "DNS prefetch"
 msgstr ""
 
-#: inc/admin.php:473
+#: inc/admin.php:653
 msgid "Resolves YouTube, i.ytimg.com and Google Fonts in advance"
 msgstr ""
 
-#: inc/admin.php:474
+#: inc/admin.php:654
 msgid "YouTube facade"
 msgstr ""
 
-#: inc/admin.php:474
+#: inc/admin.php:654
 msgid "Shows a preview image instead of the YouTube player; the player loads on click"
 msgstr ""
 
-#: inc/admin.php:475
+#: inc/admin.php:655
 msgid "Rendering CSS"
 msgstr ""
 
-#: inc/admin.php:475
+#: inc/admin.php:655
 msgid "content-visibility:auto for posts: off-screen cards are rendered later"
 msgstr ""
 
-#: inc/admin.php:477
+#: inc/admin.php:657
 msgid "Preload local fonts (one URL per line)"
 msgstr ""
 
-#: inc/admin.php:481
+#: inc/admin.php:661
 msgid "Bloat & Heartbeat"
 msgstr ""
 
-#: inc/admin.php:483
+#: inc/admin.php:663
 msgid "Remove bloat"
 msgstr ""
 
-#: inc/admin.php:483
+#: inc/admin.php:663
 msgid "Emoji scripts, wp-embed, oEmbed links and XML-RPC off"
 msgstr ""
 
-#: inc/admin.php:484
+#: inc/admin.php:664
 msgid "Heartbeat off in the frontend"
 msgstr ""
 
-#: inc/admin.php:484
+#: inc/admin.php:664
 msgid "No Heartbeat script for visitors"
 msgstr ""
 
-#: inc/admin.php:485
+#: inc/admin.php:665
 msgid "Throttle Heartbeat"
 msgstr ""
 
-#: inc/admin.php:485
+#: inc/admin.php:665
 msgid "Only every 60 seconds in the admin"
 msgstr ""
 
-#: inc/admin.php:487
+#: inc/admin.php:667
 msgid "Database load"
 msgstr ""
 
-#: inc/admin.php:489
+#: inc/admin.php:669
 msgid "Search in titles only"
 msgstr ""
 
-#: inc/admin.php:489
+#: inc/admin.php:669
 msgid "The site search only looks at post titles (much faster on big sites)"
 msgstr ""
 
-#: inc/admin.php:490
+#: inc/admin.php:670
 msgid "No row counting"
 msgstr ""
 
-#: inc/admin.php:490
+#: inc/admin.php:670
 msgid "Main queries skip counting all results. Only for themes with infinite scroll: numbered pagination stops working."
 msgstr ""
 
-#: inc/admin.php:491
+#: inc/admin.php:671
 msgid "No 404 guessing"
 msgstr ""
 
-#: inc/admin.php:491
+#: inc/admin.php:671
 msgid "WordPress no longer looks for a similar URL when a page is not found"
 msgstr ""
 
-#: inc/admin.php:503
+#: inc/admin.php:683
+msgid "inactive"
+msgstr ""
+
+#: inc/admin.php:684
+msgid "must-use"
+msgstr ""
+
+#: inc/admin.php:685
+msgid "theme"
+msgstr ""
+
+#: inc/admin.php:688
+msgid "not found in any installed plugin"
+msgstr ""
+
+#: inc/admin.php:689
+msgid "probably left over from a removed plugin"
+msgstr ""
+
+#: inc/admin.php:708
+msgid "Autoloaded data"
+msgstr ""
+
+#. translators: %s: number of options
+#: inc/admin.php:712
+#, php-format
+msgid "%s options, loaded on every request"
+msgstr ""
+
+#: inc/admin.php:716
+msgid "Orphaned rows"
+msgstr ""
+
+#. translators: %s: time span
+#: inc/admin.php:721
+#, php-format
+msgid "analysed %s ago"
+msgstr ""
+
+#. translators: %s: time span
+#: inc/admin.php:722
+msgid "not analysed yet"
+msgstr ""
+
+#: inc/admin.php:728
+msgid "Autoload"
+msgstr ""
+
+#: inc/admin.php:728
+msgid "the 30 biggest options"
+msgstr ""
+
+#: inc/admin.php:729
+msgid "These options are read from the database (or the object cache) on every single request, even when nothing on the page uses them. WordPress Site Health warns from 800 KB on. \"Do not autoload\" keeps the option and its value; it is just loaded when a plugin asks for it. Nothing is deleted, and every change can be undone below."
+msgstr ""
+
+#: inc/admin.php:730
+msgid "The owner is found by searching the code of all installed plugins, must-use plugins and themes for the option name (kept for a day, searched again when plugins change). Options of inactive plugins or of no installed plugin at all are the usual candidates."
+msgstr ""
+
+#: inc/admin.php:732
+msgid "More than 800 KB are autoloaded. Look for big options of plugins you no longer use."
+msgstr ""
+
+#: inc/admin.php:735
+msgid "Option"
+msgstr ""
+
+#: inc/admin.php:735
+msgid "Probably from"
+msgstr ""
+
+#: inc/admin.php:743
+msgid "WordPress needs this option on every request"
+msgstr ""
+
+#: inc/admin.php:743
+msgid "needed"
+msgstr ""
+
+#: inc/admin.php:745
+msgid "Do not autoload"
+msgstr ""
+
+#: inc/admin.php:752
+msgid "No longer autoloaded (changed by Kyasshu)"
+msgstr ""
+
+#: inc/admin.php:755
+msgid "Autoload again"
+msgstr ""
+
+#: inc/admin.php:763
+msgid "Orphaned data"
+msgstr ""
+
+#: inc/admin.php:764
+msgid "Rows that belong to posts, comments, terms or users that no longer exist. They are never shown anywhere and only make the tables bigger and slower."
+msgstr ""
+
+#: inc/admin.php:771
+msgid "Analyse"
+msgstr ""
+
+#: inc/admin.php:773
+msgid "Delete orphaned data"
+msgstr ""
+
+#: inc/admin.php:773
+msgid "Permanently delete the orphaned rows? Make a database backup first."
+msgstr ""
+
+#: inc/admin.php:776
+msgid "The analysis only reads. Deleting works in batches of 1000 rows, at most 20 seconds per click."
+msgstr ""
+
+#: inc/admin.php:780
+msgid "Cleanup"
+msgstr ""
+
+#: inc/admin.php:781
+msgid "Revisions, auto-drafts older than 7 days, spam comments and expired transients – in batches, at most 20 seconds per click."
+msgstr ""
+
+#: inc/admin.php:792
 msgid "Debug"
 msgstr ""
 
-#: inc/admin.php:505
+#: inc/admin.php:794
 msgid "Debug mode"
 msgstr ""
 
-#: inc/admin.php:505
+#: inc/admin.php:794
 msgid "Writes every cache action into kyasshu-debug.log in the cache folder"
 msgstr ""
 
-#: inc/admin.php:510
+#: inc/admin.php:799
 msgid "newest entries first"
 msgstr ""
 
-#: inc/admin.php:512
+#: inc/admin.php:801
 msgid "Test entry"
 msgstr ""
 
-#: inc/admin.php:513
+#: inc/admin.php:802
 msgid "Clear log"
 msgstr ""
 
-#: inc/admin.php:513
+#: inc/admin.php:802
 msgid "Really clear the log?"
 msgstr ""
 
-#: inc/admin.php:515
+#: inc/admin.php:804
 msgid "No entries yet."
 msgstr ""
 
-#: inc/admin.php:532
-msgid "missing"
-msgstr ""
-
-#: inc/admin.php:533
+#: inc/admin.php:822
 msgid "Not available on this server (test failed)"
 msgstr ""
 
-#: inc/admin.php:538
-msgid "active"
-msgstr ""
-
 #. translators: %s: path of the command-line tool
-#: inc/admin.php:540
-msgid "PHP extension"
-msgstr ""
-
-#. translators: %s: path of the command-line tool
-#: inc/admin.php:540
+#: inc/admin.php:829
 #, php-format
 msgid "CLI: %s"
 msgstr ""
 
 #. translators: %s: path of the command-line tool
-#: inc/admin.php:541
+#: inc/admin.php:830
 msgid "available, but switched off"
 msgstr ""
 
 #. translators: 1: format name, 2: reason
-#: inc/admin.php:553
+#: inc/admin.php:842
 #, php-format
 msgid "%1$s missing: %2$s"
 msgstr ""
 
-#: inc/admin.php:559
+#: inc/admin.php:848
 msgid "active – is written"
 msgstr ""
 
-#: inc/admin.php:560
+#: inc/admin.php:849
 msgid "available, but off"
 msgstr ""
 
-#: inc/admin.php:561
+#: inc/admin.php:850
 msgid "missing on the server."
 msgstr ""
 
-#: inc/admin.php:562
+#: inc/admin.php:851
 msgid "Every format is tested with a small sample compression; hovering shows whether the PHP extension or the command-line tool is used."
 msgstr ""
 
@@ -704,6 +1023,76 @@ msgstr ""
 
 #: inc/dashboard.php:41
 msgid "Clear cache now"
+msgstr ""
+
+#: inc/db-clean.php:234
+msgid "Transient"
+msgstr ""
+
+#: inc/db-clean.php:278
+msgid "WordPress needs this option on every request; it stays autoloaded."
+msgstr ""
+
+#: inc/db-clean.php:282
+msgid "This option does not exist (any more)."
+msgstr ""
+
+#: inc/db-clean.php:309
+msgid "Post meta of deleted posts"
+msgstr ""
+
+#: inc/db-clean.php:311
+msgid "Comment meta of deleted comments"
+msgstr ""
+
+#: inc/db-clean.php:313
+msgid "Term meta of deleted terms"
+msgstr ""
+
+#: inc/db-clean.php:315
+msgid "User meta of deleted users"
+msgstr ""
+
+#: inc/db-clean.php:317
+msgid "Term relationships of deleted posts"
+msgstr ""
+
+#: inc/object-cache.php:92
+msgid "The PHP extension \"redis\" (phpredis) is not loaded for this site."
+msgstr ""
+
+#. translators: %s: address of the Redis server
+#: inc/object-cache.php:102
+#, php-format
+msgid "Redis is not reachable at %s."
+msgstr ""
+
+#: inc/object-cache.php:108
+msgid "Redis refused the password (KYASSHU_REDIS_PASSWORD)."
+msgstr ""
+
+#. translators: %d: Redis database number
+#: inc/object-cache.php:113
+#, php-format
+msgid "Redis database %d cannot be selected."
+msgstr ""
+
+#: inc/object-cache.php:116
+msgid "Redis does not answer."
+msgstr ""
+
+#. translators: %s: error message
+#: inc/object-cache.php:121
+#, php-format
+msgid "Redis error: %s"
+msgstr ""
+
+#: inc/object-cache.php:142
+msgid "wp-content/object-cache.php belongs to another plugin. Switch that object cache off first; Kyasshu does not overwrite it."
+msgstr ""
+
+#: inc/object-cache.php:241
+msgid "wp-content/object-cache.php could not be written. Check that PHP may write into wp-content, or copy dropins/object-cache.php from the Kyasshu folder there yourself."
 msgstr ""
 
 #: inc/tweaks.php:103

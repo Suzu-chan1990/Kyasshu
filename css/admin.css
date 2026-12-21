@@ -112,3 +112,7 @@
 .kys-wrap .kys-mb { margin-bottom:12px; }
 .kys-inline-desc { display:inline; }
 .kys-h3-spaced { margin-top:18px !important; }
+
+/* Small buttons in tables (Database tab) */
+.kys-wrap .kys-btn-small { padding:4px 10px; font-size:12px; }
+.kys-table th { text-align:left; font-weight:600; padding:8px 10px; }

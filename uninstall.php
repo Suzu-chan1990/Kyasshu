@@ -2,9 +2,10 @@
 /**
  * Kyasshu – Uninstall
  *
- * Removes the settings table, all kyasshu_* options and transients, the scheduled events and
+ * Removes the settings table, all kyasshu_* options and transients, the scheduled events,
  * Kyasshu's own files in the cache folder (cached pages and their compressed copies, the
- * compression dictionary and the debug log). Other files in wp-content/cache are left alone.
+ * compression dictionary and the debug log) and Kyasshu's object cache drop-in with its Redis
+ * keys. Other files in wp-content/cache and another plugin's object-cache.php are left alone.
  * The server rules (nginx or .htaccess) are not touched: remove the Kyasshu block yourself.
  *
  * @package Kyasshu
@@ -78,3 +79,15 @@ if ( is_multisite() ) {
 
 // One cache folder for all sites of the installation
 kyasshu_uninstall_files( WP_CONTENT_DIR . '/cache/wp-rocket' );
+
+// Kyasshu's object cache drop-in (normally already removed on deactivation). Another plugin's
+// object-cache.php is never touched.
+$kyasshu_dropin = WP_CONTENT_DIR . '/object-cache.php';
+if ( is_file( $kyasshu_dropin ) && str_contains( (string) file_get_contents( $kyasshu_dropin, false, null, 0, 2048 ), 'Kyasshu-Object-Cache:' ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+    // Delete this installation's keys in Redis while the drop-in is still loaded
+    if ( defined( 'KYASSHU_OBJECT_CACHE_VERSION' ) && isset( $GLOBALS['wp_object_cache'] ) && method_exists( $GLOBALS['wp_object_cache'], 'is_connected' ) && $GLOBALS['wp_object_cache']->is_connected() ) {
+        wp_cache_flush();
+    }
+    // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- Kyasshu's own drop-in.
+    @unlink( $kyasshu_dropin );
+}

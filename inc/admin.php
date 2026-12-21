@@ -34,8 +34,10 @@ function kyasshu_admin_tabs(): array {
         'overview' => [ 'label' => __( 'Overview', 'kyasshu' ),    'toggles' => [],                                                              'fields' => [] ],
         'cache'    => [ 'label' => __( 'Cache', 'kyasshu' ),       'toggles' => [ 'kyasshu_enabled', 'kyasshu_minify_html', 'kyasshu_smart_purge' ], 'fields' => [ 'kyasshu_lifespan', 'kyasshu_exclusions' ] ],
         'compress' => [ 'label' => __( 'Compression', 'kyasshu' ), 'toggles' => [ 'kyasshu_zstd', 'kyasshu_dict' ],                                'fields' => [] ],
+        'objcache' => [ 'label' => __( 'Object cache', 'kyasshu' ),'toggles' => [],                                                              'fields' => [] ],
         'preload'  => [ 'label' => __( 'Preload', 'kyasshu' ),     'toggles' => [ 'kyasshu_preload' ],                                             'fields' => [ 'kyasshu_sitemap_url' ] ],
         'frontend' => [ 'label' => __( 'Frontend', 'kyasshu' ),    'toggles' => array_merge( [ 'kyasshu_instant_page', 'kyasshu_lazy_load', 'kyasshu_tweak_bloat', 'kyasshu_tweak_dns', 'kyasshu_hb_front', 'kyasshu_hb_limit' ], kyasshu_site_tweak_keys() ), 'fields' => [ 'kyasshu_tweak_fonts' ] ],
+        'database' => [ 'label' => __( 'Database', 'kyasshu' ),    'toggles' => [],                                                              'fields' => [] ],
         'log'      => [ 'label' => __( 'Log', 'kyasshu' ),         'toggles' => [ 'kyasshu_debug' ],                                               'fields' => [] ],
     ];
 }
@@ -106,6 +108,63 @@ function kyasshu_admin_handle_post(): string {
         kyasshu_purge_all();
         /* translators: 1: dictionary size, 2: number of pages */
         return '📖 ' . sprintf( __( 'Dictionary rebuilt (%1$s from %2$d pages), the cache is being rebuilt.', 'kyasshu' ), size_format( $built['size'] ), (int) $built['pages'] );
+    }
+
+    if ( $act === 'oc_enable' ) {
+        $shared_before = kyasshu_oc_shared();
+        $r = kyasshu_oc_enable();
+        if ( is_wp_error( $r ) ) return '⚠️ ' . $r->get_error_message();
+        $msg = '⚡ ' . __( 'Object cache switched on. It is used from the next page view.', 'kyasshu' );
+        if ( ! $shared_before && kyasshu_oc_shared() ) {
+            $msg .= ' ' . __( 'Other sites already use this Redis, so the shared mode was switched on as well.', 'kyasshu' );
+        }
+        return $msg;
+    }
+
+    if ( $act === 'oc_disable' ) {
+        return kyasshu_oc_disable()
+            ? __( 'Object cache switched off.', 'kyasshu' )
+            : '⚠️ ' . __( 'wp-content/object-cache.php could not be removed. Delete it yourself.', 'kyasshu' );
+    }
+
+    if ( $act === 'oc_shared' ) {
+        $on = isset( $_POST['kyasshu_oc_shared'] );
+        $r  = kyasshu_oc_set_shared( $on );
+        if ( is_wp_error( $r ) ) return '⚠️ ' . $r->get_error_message();
+        return $on
+            ? __( 'Shared mode on: every key of this site expires after one day at the latest.', 'kyasshu' )
+            : __( 'Shared mode off.', 'kyasshu' );
+    }
+
+    if ( $act === 'oc_flush' ) {
+        if ( ! kyasshu_oc_running() ) return '⚠️ ' . __( 'The object cache is not running.', 'kyasshu' );
+        wp_cache_flush();
+        return '🧹 ' . __( 'Object cache cleared (only the keys of this site).', 'kyasshu' );
+    }
+
+    if ( $act === 'db_autoload_off' || $act === 'db_autoload_on' ) {
+        $name = isset( $_POST['kyasshu_option'] ) ? sanitize_text_field( wp_unslash( $_POST['kyasshu_option'] ) ) : '';
+        $r    = kyasshu_autoload_set( $name, $act === 'db_autoload_on' );
+        if ( is_wp_error( $r ) ) return '⚠️ ' . $r->get_error_message();
+        return $act === 'db_autoload_on'
+            /* translators: %s: option name */
+            ? sprintf( __( '%s is autoloaded again.', 'kyasshu' ), $name )
+            /* translators: %s: option name */
+            : sprintf( __( '%s is no longer autoloaded; it is loaded only when it is needed.', 'kyasshu' ), $name );
+    }
+
+    if ( $act === 'db_orphans_scan' ) {
+        $n = array_sum( kyasshu_orphans_count() );
+        /* translators: %s: number of rows */
+        return '🔎 ' . sprintf( __( 'Analysis finished: %s orphaned rows.', 'kyasshu' ), number_format_i18n( $n ) );
+    }
+
+    if ( $act === 'db_orphans_delete' ) {
+        $r = kyasshu_orphans_delete();
+        kyasshu_orphans_count();
+        /* translators: %s: number of rows */
+        $msg = '🧹 ' . sprintf( __( '%s orphaned rows deleted.', 'kyasshu' ), number_format_i18n( $r['deleted'] ) );
+        return $r['done'] ? $msg : $msg . ' ' . __( 'Time limit reached – click again to continue.', 'kyasshu' );
     }
 
     if ( $act === 'db_clean' ) {
@@ -194,8 +253,10 @@ function kyasshu_render_admin() {
         switch ( $tab ) {
             case 'cache':    kyasshu_tab_cache();                    break;
             case 'compress': kyasshu_tab_compress( $caps, $dict );   break;
+            case 'objcache': kyasshu_tab_objcache();                 break;
             case 'preload':  kyasshu_tab_preload( $queue_n );        break;
             case 'frontend': kyasshu_tab_frontend();                 break;
+            case 'database': kyasshu_tab_database();                 break;
             case 'log':      kyasshu_tab_log();                      break;
             default:         kyasshu_tab_overview( $caps, $dict, $queue_n );
         }
@@ -228,6 +289,15 @@ function kyasshu_action_button( string $action, string $label, string $class = '
     wp_nonce_field( 'kyasshu_admin_action', 'kyasshu_nonce' );
     $data = $confirm !== '' ? ' data-kys-confirm="' . esc_attr( $confirm ) . '"' : '';
     echo '<button type="submit" name="kyasshu_action" value="' . esc_attr( $action ) . '" class="' . esc_attr( $class ) . '"' . $data . '>' . esc_html( $label ) . '</button>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $data is escaped above.
+    echo '</form>';
+}
+
+/** Action button that sends one extra value (e.g. an option name) along. */
+function kyasshu_action_button_with( string $action, string $field, string $value, string $label, string $class = 'kys-btn kys-btn-secondary kys-btn-small' ): void {
+    echo '<form method="post" class="kys-inline">';
+    wp_nonce_field( 'kyasshu_admin_action', 'kyasshu_nonce' );
+    echo '<input type="hidden" name="' . esc_attr( $field ) . '" value="' . esc_attr( $value ) . '">';
+    echo '<button type="submit" name="kyasshu_action" value="' . esc_attr( $action ) . '" class="' . esc_attr( $class ) . '">' . esc_html( $label ) . '</button>';
     echo '</form>';
 }
 
@@ -309,6 +379,15 @@ function kyasshu_tab_overview( array $caps, ?array $dict, int $queue_n ): void {
                     ?></span>
                 <?php else : ?>
                     <span class="kys-pill kys-pill-bad"><?php esc_html_e( 'blocked', 'kyasshu' ); ?></span>
+                <?php endif; ?>
+            </td></tr>
+            <tr><td><?php esc_html_e( 'Object cache', 'kyasshu' ); ?></td><td>
+                <?php if ( kyasshu_oc_running() ) : ?>
+                    <span class="kys-pill kys-pill-ok"><?php esc_html_e( 'Redis active', 'kyasshu' ); ?></span>
+                <?php elseif ( kyasshu_oc_state()['state'] === 'foreign' ) : ?>
+                    <span class="kys-pill"><?php esc_html_e( 'another plugin', 'kyasshu' ); ?></span>
+                <?php else : ?>
+                    <span class="kys-pill"><?php esc_html_e( 'off', 'kyasshu' ); ?></span>
                 <?php endif; ?>
             </td></tr>
             <tr><td>WP-CLI</td><td><code>wp kyasshu flush</code> · <code>wp kyasshu gc</code> · <code>wp kyasshu warmup</code></td></tr>
@@ -438,6 +517,107 @@ function kyasshu_tab_compress( array $caps, ?array $dict ): void {
     <?php
 }
 
+function kyasshu_tab_objcache(): void {
+    $i       = kyasshu_oc_info();
+    $state   = $i['state']['state'];
+    $cfg     = kyasshu_oc_config();
+    $shared  = kyasshu_oc_shared();
+    $foreign = ( $state !== 'foreign' && $i['ext'] ) ? kyasshu_oc_foreign_prefixes() : null;
+    ?>
+    <?php if ( $foreign && ! $shared ) : ?>
+        <div class="kys-alert"><?php
+            /* translators: %s: list of key prefixes */
+            echo esc_html( sprintf( __( 'This Redis is also used by other sites or programs (keys found with: %s). Switch on "Redis is shared with other sites" below.', 'kyasshu' ), implode( ', ', $foreign ) ) );
+        ?></div>
+    <?php endif; ?>
+    <div class="kys-grid">
+        <div class="kys-card">
+            <h3><?php esc_html_e( 'Redis object cache', 'kyasshu' ); ?></h3>
+            <table class="kys-table kys-table-boxed">
+                <tr><td><?php esc_html_e( 'Status', 'kyasshu' ); ?></td><td>
+                    <?php if ( $i['running'] ) : ?>
+                        <span class="kys-pill kys-pill-ok"><?php esc_html_e( 'active', 'kyasshu' ); ?></span>
+                    <?php elseif ( $state === 'ours' ) : ?>
+                        <span class="kys-pill kys-pill-bad"><?php esc_html_e( 'installed, but not connected', 'kyasshu' ); ?></span>
+                    <?php elseif ( $state === 'foreign' ) : ?>
+                        <span class="kys-pill"><?php esc_html_e( 'another plugin provides the object cache', 'kyasshu' ); ?></span>
+                    <?php else : ?>
+                        <span class="kys-pill"><?php esc_html_e( 'off', 'kyasshu' ); ?></span>
+                    <?php endif; ?>
+                </td></tr>
+                <tr><td><?php esc_html_e( 'PHP extension', 'kyasshu' ); ?></td><td>
+                    <?php echo $i['ext'] ? '<span class="kys-pill kys-pill-ok">phpredis</span>' : '<span class="kys-pill kys-pill-bad">' . esc_html__( 'missing', 'kyasshu' ) . '</span>'; ?>
+                    <?php if ( $i['igbinary'] ) : ?><span class="kys-pill kys-pill-ok">igbinary</span><?php endif; ?>
+                </td></tr>
+                <tr><td><?php esc_html_e( 'Server', 'kyasshu' ); ?></td><td><code><?php echo esc_html( $i['address'] ); ?></code></td></tr>
+                <tr><td><?php esc_html_e( 'Key prefix', 'kyasshu' ); ?></td><td><code><?php echo esc_html( $i['prefix'] ); ?>:</code>
+                    <span class="kys-desc kys-inline-desc"><?php echo defined( 'KYASSHU_REDIS_PREFIX' ) ? esc_html__( '(from KYASSHU_REDIS_PREFIX in wp-config.php)', 'kyasshu' ) : esc_html__( '(set automatically from the site address – nothing to configure)', 'kyasshu' ); ?></span></td></tr>
+                <?php if ( is_array( $i['server'] ) ) : ?>
+                    <tr><td><?php esc_html_e( 'Redis version', 'kyasshu' ); ?></td><td><?php echo esc_html( $i['server']['version'] ); ?></td></tr>
+                    <tr><td><?php esc_html_e( 'Memory', 'kyasshu' ); ?></td><td><?php
+                        echo esc_html( $i['server']['memory'] );
+                        if ( $i['server']['maxmem'] > 0 ) echo ' / ' . esc_html( size_format( $i['server']['maxmem'] ) ) . ' · ' . esc_html( $i['server']['policy'] );
+                    ?></td></tr>
+                    <?php if ( $i['server']['ratio'] !== null ) : ?>
+                        <tr><td><?php esc_html_e( 'Hit rate (whole server)', 'kyasshu' ); ?></td><td><?php echo esc_html( number_format_i18n( $i['server']['ratio'], 1 ) ); ?> %</td></tr>
+                    <?php endif; ?>
+                <?php endif; ?>
+                <?php if ( $i['error'] !== '' ) : ?>
+                    <tr><td><?php esc_html_e( 'Last error', 'kyasshu' ); ?></td><td><?php echo esc_html( $i['error'] ); ?></td></tr>
+                <?php endif; ?>
+            </table>
+            <div class="kys-btn-row kys-mt">
+                <?php if ( $state === 'ours' ) : ?>
+                    <?php kyasshu_action_button( 'oc_flush', '🧹 ' . __( 'Clear object cache', 'kyasshu' ), 'kys-btn kys-btn-secondary' ); ?>
+                    <?php kyasshu_action_button( 'oc_disable', __( 'Switch off', 'kyasshu' ), 'kys-btn kys-btn-secondary kys-btn-danger', __( 'Switch the object cache off and remove wp-content/object-cache.php?', 'kyasshu' ) ); ?>
+                <?php elseif ( $state === 'none' ) : ?>
+                    <?php kyasshu_action_button( 'oc_enable', '⚡ ' . __( 'Switch on', 'kyasshu' ), 'kys-btn' ); ?>
+                <?php endif; ?>
+            </div>
+            <?php if ( $state !== 'foreign' ) : ?>
+                <form method="post" class="kys-mt">
+                    <?php wp_nonce_field( 'kyasshu_admin_action', 'kyasshu_nonce' ); ?>
+                    <?php kyasshu_switch( 'kyasshu_oc_shared', __( 'Redis is shared with other sites', 'kyasshu' ), __( 'Switch this on when other WordPress sites or programs use the same Redis. Every site keeps its own key prefix anyway; in shared mode every key of this site also expires after one day at the latest, so one site cannot fill the shared memory.', 'kyasshu' ), $shared ); ?>
+                    <?php if ( is_array( $foreign ) ) : ?>
+                        <span class="kys-desc"><?php echo $foreign
+                            /* translators: %s: list of key prefixes */
+                            ? esc_html( sprintf( __( 'Other keys in this Redis: %s', 'kyasshu' ), implode( ', ', $foreign ) ) )
+                            : esc_html__( 'No keys of other sites found in this Redis.', 'kyasshu' ); ?></span>
+                    <?php endif; ?>
+                    <div class="kys-actions"><button type="submit" name="kyasshu_action" value="oc_shared" class="kys-btn kys-btn-secondary"><?php esc_html_e( 'Save', 'kyasshu' ); ?></button></div>
+                </form>
+            <?php endif; ?>
+            <?php if ( $state === 'foreign' ) : ?>
+                <span class="kys-desc"><?php esc_html_e( 'wp-content/object-cache.php comes from another plugin. Kyasshu leaves it alone; switch that plugin\'s object cache off first if you want to use Kyasshu\'s.', 'kyasshu' ); ?></span>
+            <?php endif; ?>
+        </div>
+
+        <div class="kys-card">
+            <h3><?php esc_html_e( 'What it does', 'kyasshu' ); ?></h3>
+            <span class="kys-desc"><?php esc_html_e( 'Pages in Kyasshu\'s page cache are delivered by the web server without PHP; the object cache speeds up everything else: the admin, logged-in users, building pages for the preloader, WP-Cron and WP-CLI. Options, post data and query results are kept in Redis instead of being loaded from the database on every request.', 'kyasshu' ); ?></span>
+            <span class="kys-desc"><?php esc_html_e( '"Clear cache" only removes pages; the object cache has its own button. Clearing it only deletes the keys of this site, never the rest of the Redis server.', 'kyasshu' ); ?></span>
+            <span class="kys-desc"><?php esc_html_e( 'If Redis cannot be reached, WordPress simply runs without the object cache.', 'kyasshu' ); ?></span>
+            <h3 class="kys-h3-spaced"><?php esc_html_e( 'Settings in wp-config.php (optional)', 'kyasshu' ); ?></h3>
+            <?php
+            // The values this site uses right now, ready to copy
+            $lines   = [];
+            $lines[] = $cfg['socket'] !== ''
+                ? "define( 'KYASSHU_REDIS_SOCKET', '" . $cfg['socket'] . "' );"
+                : "define( 'KYASSHU_REDIS_HOST', '" . $cfg['host'] . "' );\ndefine( 'KYASSHU_REDIS_PORT', " . (int) $cfg['port'] . ' );';
+            $lines[] = "define( 'KYASSHU_REDIS_DATABASE', " . (int) $cfg['database'] . ' );';
+            $lines[] = "define( 'KYASSHU_REDIS_PREFIX', '" . $cfg['prefix'] . "' ); // " . ( defined( 'KYASSHU_REDIS_PREFIX' ) ? 'set in wp-config.php' : 'automatic; this line is only needed to change it' );
+            $lines[] = $cfg['password'] !== '' ? "define( 'KYASSHU_REDIS_PASSWORD', '********' );" : "// define( 'KYASSHU_REDIS_PASSWORD', '' );";
+            $lines[] = "define( 'KYASSHU_REDIS_MAXTTL', " . (int) $cfg['maxttl'] . ' ); // ' . ( $cfg['maxttl'] > 0 ? 'seconds' : '0 = as WordPress asks' );
+            $lines[] = '// Emergency switch: WordPress runs without the drop-in';
+            $lines[] = "// define( 'KYASSHU_OBJECT_CACHE_DISABLE', true );";
+            ?>
+            <textarea readonly class="kys-input kys-code" rows="9" data-kys-select><?php echo esc_textarea( implode( "\n", $lines ) ); ?></textarea>
+            <span class="kys-desc"><?php esc_html_e( 'These are the values this site uses right now. Nothing has to be added to wp-config.php: without settings Kyasshu uses 127.0.0.1:6379, database 0 and the prefix made from the site address. Copy a line only to change a value.', 'kyasshu' ); ?></span>
+        </div>
+    </div>
+    <?php
+}
+
 function kyasshu_tab_preload( int $queue_n ): void {
     kyasshu_form_open( 'preload' );
     ?>
@@ -494,6 +674,115 @@ function kyasshu_tab_frontend(): void {
     </div>
     <?php
     kyasshu_form_save();
+}
+
+/** Owner of an option with its status (active, inactive, must-use, theme, not installed). */
+function kyasshu_owner_cell( string $label, string $status ): void {
+    $pills = [
+        'active'    => [ 'kys-pill-ok', __( 'active', 'kyasshu' ) ],
+        'inactive'  => [ '', __( 'inactive', 'kyasshu' ) ],
+        'mu'        => [ 'kys-pill-ok', __( 'must-use', 'kyasshu' ) ],
+        'theme'     => [ 'kys-pill-ok', __( 'theme', 'kyasshu' ) ],
+    ];
+    if ( $status === 'none' ) {
+        echo '<span class="kys-pill kys-pill-bad">' . esc_html__( 'not found in any installed plugin', 'kyasshu' ) . '</span>';
+        echo ' <span class="kys-desc kys-inline-desc">' . esc_html__( 'probably left over from a removed plugin', 'kyasshu' ) . '</span>';
+        return;
+    }
+    echo esc_html( $label );
+    if ( isset( $pills[ $status ] ) ) {
+        echo ' <span class="kys-pill ' . esc_attr( $pills[ $status ][0] ) . '">' . esc_html( $pills[ $status ][1] ) . '</span>';
+    }
+}
+
+function kyasshu_tab_database(): void {
+    $report  = kyasshu_autoload_report( 30 );
+    $changed = (array) kyasshu_get_setting( 'kyasshu_autoload_off', [] );
+    $orphans = get_transient( 'kyasshu_orphans' );
+    $kinds   = kyasshu_orphan_kinds();
+    // Site Health warns from 800 KB of autoloaded data on
+    $warn    = $report['total'] > 800 * KB_IN_BYTES;
+    ?>
+    <div class="kys-metrics">
+        <div class="kys-metric">
+            <div class="kys-metric-label"><?php esc_html_e( 'Autoloaded data', 'kyasshu' ); ?></div>
+            <div class="kys-metric-value <?php echo $warn ? 'warn' : 'ok'; ?>"><?php echo esc_html( size_format( $report['total'], 1 ) ); ?></div>
+            <div class="kys-metric-note"><?php
+                /* translators: %s: number of options */
+                echo esc_html( sprintf( __( '%s options, loaded on every request', 'kyasshu' ), number_format_i18n( $report['count'] ) ) );
+            ?></div>
+        </div>
+        <div class="kys-metric">
+            <div class="kys-metric-label"><?php esc_html_e( 'Orphaned rows', 'kyasshu' ); ?></div>
+            <div class="kys-metric-value <?php echo is_array( $orphans ) && array_sum( $orphans['counts'] ) ? 'warn' : ''; ?>"><?php echo is_array( $orphans ) ? esc_html( number_format_i18n( array_sum( $orphans['counts'] ) ) ) : '–'; ?></div>
+            <div class="kys-metric-note"><?php
+                echo is_array( $orphans )
+                    /* translators: %s: time span */
+                    ? esc_html( sprintf( __( 'analysed %s ago', 'kyasshu' ), human_time_diff( (int) $orphans['time'] ) ) )
+                    : esc_html__( 'not analysed yet', 'kyasshu' );
+            ?></div>
+        </div>
+    </div>
+
+    <div class="kys-card">
+        <h3><?php esc_html_e( 'Autoload', 'kyasshu' ); ?> <span class="kys-h3-note"><?php esc_html_e( 'the 30 biggest options', 'kyasshu' ); ?></span></h3>
+        <span class="kys-desc kys-mb"><?php esc_html_e( 'These options are read from the database (or the object cache) on every single request, even when nothing on the page uses them. WordPress Site Health warns from 800 KB on. "Do not autoload" keeps the option and its value; it is just loaded when a plugin asks for it. Nothing is deleted, and every change can be undone below.', 'kyasshu' ); ?></span>
+        <span class="kys-desc kys-mb"><?php esc_html_e( 'The owner is found by searching the code of all installed plugins, must-use plugins and themes for the option name (kept for a day, searched again when plugins change). Options of inactive plugins or of no installed plugin at all are the usual candidates.', 'kyasshu' ); ?></span>
+        <?php if ( $warn ) : ?>
+            <div class="kys-alert"><?php esc_html_e( 'More than 800 KB are autoloaded. Look for big options of plugins you no longer use.', 'kyasshu' ); ?></div>
+        <?php endif; ?>
+        <table class="kys-table kys-table-boxed">
+            <tr><th><?php esc_html_e( 'Option', 'kyasshu' ); ?></th><th><?php esc_html_e( 'Size', 'kyasshu' ); ?></th><th><?php esc_html_e( 'Probably from', 'kyasshu' ); ?></th><th></th></tr>
+            <?php foreach ( $report['rows'] as $row ) : ?>
+                <tr>
+                    <td><code><?php echo esc_html( $row['name'] ); ?></code></td>
+                    <td><?php echo esc_html( size_format( $row['size'], 1 ) ); ?></td>
+                    <td><?php kyasshu_owner_cell( $row['origin'], $row['status'] ); ?></td>
+                    <td><?php
+                        if ( $row['protected'] ) {
+                            echo '<span class="kys-pill" title="' . esc_attr__( 'WordPress needs this option on every request', 'kyasshu' ) . '">🔒 ' . esc_html__( 'needed', 'kyasshu' ) . '</span>';
+                        } else {
+                            kyasshu_action_button_with( 'db_autoload_off', 'kyasshu_option', $row['name'], __( 'Do not autoload', 'kyasshu' ) );
+                        }
+                    ?></td>
+                </tr>
+            <?php endforeach; ?>
+        </table>
+        <?php if ( $changed ) : ?>
+            <h3 class="kys-h3-spaced"><?php esc_html_e( 'No longer autoloaded (changed by Kyasshu)', 'kyasshu' ); ?></h3>
+            <table class="kys-table kys-table-boxed">
+                <?php foreach ( $changed as $name ) : ?>
+                    <tr><td><code><?php echo esc_html( (string) $name ); ?></code></td><td><?php kyasshu_action_button_with( 'db_autoload_on', 'kyasshu_option', (string) $name, __( 'Autoload again', 'kyasshu' ) ); ?></td></tr>
+                <?php endforeach; ?>
+            </table>
+        <?php endif; ?>
+    </div>
+
+    <div class="kys-grid">
+        <div class="kys-card">
+            <h3><?php esc_html_e( 'Orphaned data', 'kyasshu' ); ?></h3>
+            <span class="kys-desc kys-mb"><?php esc_html_e( 'Rows that belong to posts, comments, terms or users that no longer exist. They are never shown anywhere and only make the tables bigger and slower.', 'kyasshu' ); ?></span>
+            <table class="kys-table kys-table-boxed">
+                <?php foreach ( $kinds as $key => $k ) : ?>
+                    <tr><td><?php echo esc_html( $k['label'] ); ?></td><td><?php echo is_array( $orphans ) ? esc_html( number_format_i18n( (int) ( $orphans['counts'][ $key ] ?? 0 ) ) ) : '–'; ?></td></tr>
+                <?php endforeach; ?>
+            </table>
+            <div class="kys-btn-row kys-mt">
+                <?php kyasshu_action_button( 'db_orphans_scan', '🔎 ' . __( 'Analyse', 'kyasshu' ), 'kys-btn kys-btn-secondary' ); ?>
+                <?php if ( is_array( $orphans ) && array_sum( $orphans['counts'] ) ) : ?>
+                    <?php kyasshu_action_button( 'db_orphans_delete', '🧹 ' . __( 'Delete orphaned data', 'kyasshu' ), 'kys-btn', __( 'Permanently delete the orphaned rows? Make a database backup first.', 'kyasshu' ) ); ?>
+                <?php endif; ?>
+            </div>
+            <span class="kys-desc"><?php esc_html_e( 'The analysis only reads. Deleting works in batches of 1000 rows, at most 20 seconds per click.', 'kyasshu' ); ?></span>
+        </div>
+
+        <div class="kys-card">
+            <h3><?php esc_html_e( 'Cleanup', 'kyasshu' ); ?></h3>
+            <span class="kys-desc kys-mb"><?php esc_html_e( 'Revisions, auto-drafts older than 7 days, spam comments and expired transients – in batches, at most 20 seconds per click.', 'kyasshu' ); ?></span>
+            <?php kyasshu_action_button( 'db_clean', '🧹 ' . __( 'Clean database', 'kyasshu' ), 'kys-btn kys-btn-secondary', __( 'Permanently delete revisions, auto-drafts and spam comments?', 'kyasshu' ) ); ?>
+        </div>
+    </div>
+    <?php
 }
 
 function kyasshu_tab_log(): void {

@@ -1,14 +1,14 @@
 === Kyasshu ===
 Contributors: saguya
-Tags: cache, page cache, brotli, zstd, performance
+Tags: cache, page cache, object cache, redis, brotli
 Requires at least: 7.2
 Tested up to: 7.2
 Requires PHP: 8.4
-Stable tag: 2.9.0
+Stable tag: 2.10.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Static page cache served by nginx or Apache: finished HTML plus gzip, Brotli, zstd and compression dictionary copies, with preloader.
+Static page cache served by nginx or Apache (HTML plus gzip, Brotli, zstd and dictionary copies), Redis object cache and preloader.
 
 == Description ==
 
@@ -39,12 +39,29 @@ Every format is tested with a small sample compression, so it only counts if it 
 
 With Compression Dictionary Transport the browser keeps a dictionary made from your own site. Header, navigation, footer and card markup are then almost free on every following page. Kyasshu builds the dictionary from cached pages and tunes it so its hash can be used directly as file suffix: no generated server configuration and no reload when the dictionary changes. Off by default. Browsers without dictionary support get zstd, Brotli or gzip.
 
+= Redis object cache =
+
+* Optional persistent object cache: Kyasshu installs its own drop-in (`wp-content/object-cache.php`) with one click and removes it again when switched off, deactivated or uninstalled
+* Speeds up everything the page cache cannot serve: the admin, logged-in users, building pages for the preloader, WP-Cron and WP-CLI
+* Key prefix per site set automatically from the site address (e.g. `example_com_3f9a`), so several sites can share one Redis without any setting; clearing only deletes this site's keys (SCAN + UNLINK, never FLUSHDB)
+* "Redis is shared with other sites": Kyasshu finds keys of other sites in Redis, warns and switches the shared mode on by itself when you switch the object cache on; in shared mode every key expires after one day at the latest, so one site cannot fill the shared memory
+* Full WordPress object cache API (multiple get/set/delete, flush_group, flush_runtime, global and non-persistent groups, multisite)
+* If Redis is missing or goes away, WordPress simply runs without it – no white screen
+* Another plugin's `object-cache.php` is never overwritten
+* Settings via constants in `wp-config.php` (host, port, socket, password, database, prefix, maximum lifetime, emergency switch)
+
 = Purge and preload =
 
 * Smart purge on save: the post, the home page, its term archives and its author archive are removed and warmed again shortly after
-* Full flush removes all cache files and starts the preloader
+* Full flush removes all cache files and starts the preloader; the object cache is not touched (it has its own button)
 * The preloader works through a queue in batches of 20 via WP-Cron (home page and optional sitemap)
 * Hourly cleanup removes files older than the cache timeout
+
+= Database tools =
+
+* Autoload report: the 30 biggest options loaded on every request, with size and the plugin, must-use plugin or theme whose code uses them (found by searching the installed code; options of no installed plugin are marked as leftovers); switch autoloading off per option (value kept, every change can be undone); options WordPress needs are locked
+* Orphaned data: post, comment, term and user meta of deleted objects and term relationships of deleted posts – analyse (read-only) and delete in batches
+* Cleanup of revisions, old auto-drafts, spam comments and expired transients
 
 = Frontend tweaks (each with its own switch) =
 
@@ -58,7 +75,6 @@ With Compression Dictionary Transport the browser keeps a dictionary made from y
 
 * Settings page with overview, format badges, server rules for nginx and Apache with the paths of your site filled in, and a log viewer
 * Dashboard widget with status and "Clear cache"
-* Database cleanup: revisions, auto-drafts older than 7 days, spam comments and expired transients, in batches
 * WP-CLI: `wp kyasshu flush`, `wp kyasshu gc`, `wp kyasshu warmup`
 
 = Hooks =
@@ -121,6 +137,22 @@ and reload the profile with `apparmor_parser -r /etc/apparmor.d/php-fpm`. "ix" k
 
 No. Since 2.9.0 the server rules only deliver a compressed copy when the plain `index.html` next to it exists, and every gzip copy is checked before it is stored.
 
+= Do I need Redis? =
+
+Only for the object cache. The page cache works without it. For the object cache you need a Redis (or Valkey) server and the PHP extension "redis" (phpredis); igbinary is used when available. The Object cache tab shows what is missing.
+
+= Several sites on one server share one Redis. Is that safe? =
+
+Yes, and nothing has to be configured for it. When you switch the object cache on, Kyasshu writes a key prefix made from the site address into its drop-in, e.g. `example_com_3f9a`; the last four characters come from the installation path, so even a copy of the site with the same address gets a prefix of its own. The prefix is kept on updates. KYASSHU_REDIS_PREFIX in wp-config.php overrides it. "Clear object cache" and `wp cache flush` only delete the keys of the site itself. "Clear object cache" and `wp cache flush` only delete the keys of the site itself. If Kyasshu finds keys of other sites, it asks you to switch on "Redis is shared with other sites" (and does so by itself when you switch the object cache on): then every key of the site expires after one day at the latest.
+
+= Redis is down. Is my site down too? =
+
+No. The drop-in notices that Redis is not reachable and WordPress runs with its normal per-request cache. In an emergency you can also add `define( 'KYASSHU_OBJECT_CACHE_DISABLE', true );` to wp-config.php.
+
+= Why is there no database (query) cache? =
+
+With the object cache, WordPress already keeps query results, options and meta data in Redis, and it knows exactly when they change. A cache below WordPress, on the SQL level, does not know that and would serve outdated results after imports or changes made with WP-CLI.
+
 = Does Kyasshu work together with WP Rocket? =
 
 No. Kyasshu uses the same folder layout, so only one of the two should be active.
@@ -131,14 +163,22 @@ The preloader checks certificates. On a site with a self-signed certificate, swi
 
 = What does uninstalling remove? =
 
-The settings table, all Kyasshu options and scheduled events, the cached pages with their compressed copies, the dictionary and the debug log. Other files in `wp-content/cache` stay. Remove the Kyasshu block from your nginx config or `.htaccess` yourself.
+The settings table, all Kyasshu options and scheduled events, the cached pages with their compressed copies, the dictionary, the debug log and Kyasshu's object cache drop-in with this site's Redis keys. Other files in `wp-content/cache` stay. Remove the Kyasshu block from your nginx config or `.htaccess` yourself.
 
 == Screenshots ==
 
 1. Overview with cache files, preload queue and the formats on this server.
 2. Compression: formats, dictionary and the server rules for nginx and Apache.
+3. Object cache: Redis connection, memory and hit rate.
+4. Database: autoload report and orphaned data.
 
 == Changelog ==
+
+= 2.10.0 =
+* New: Redis object cache. One click installs Kyasshu's own `object-cache.php` drop-in (and removes it again); one key prefix per site, clearing only deletes this site's keys, WordPress keeps running when Redis is not reachable, another plugin's drop-in is never touched. New "Object cache" tab with connection, memory and hit rate.
+* New: Database tab with an autoload report (switch autoloading off per option, undo possible) and removal of orphaned meta data and term relationships.
+* Changed: "Clear cache" only removes pages; it no longer flushes the object cache.
+* Changed: the database cleanup drops the cached copies of deleted posts and comments from a persistent object cache.
 
 = 2.9.0 =
 * Fixed: the server rules could serve a compressed copy (for example `index.html_gzip`) whose plain page had already been removed by a purge or the hourly cleanup. A copy is now only delivered next to its `index.html`. **Replace the Kyasshu block in your server configuration.**
@@ -151,6 +191,7 @@ The settings table, all Kyasshu options and scheduled events, the cached pages w
 * New: instant.page is bundled instead of loaded from a CDN; styles and scripts are enqueued from the plugin folder.
 * New: English interface with German translation, uninstall routine.
 * Changed: the preloader checks certificates (filter `kyasshu_preload_sslverify`).
+* Changed: the overview and the dashboard widget count cached pages (files are shown below).
 * Requires WordPress 7.2.
 
 = 2.8.9 =
@@ -160,6 +201,9 @@ The settings table, all Kyasshu options and scheduled events, the cached pages w
 * New: zstd, compression dictionaries (DCB / DCZ), format badges, server rules on the admin page.
 
 == Upgrade Notice ==
+
+= 2.10.0 =
+New optional Redis object cache (Object cache tab). If you come from 2.8.x: replace the Kyasshu block in your server configuration, see 2.9.0.
 
 = 2.9.0 =
 Replace the Kyasshu block in your nginx configuration or .htaccess with the new rules from Kyasshu → Compression: compressed copies are only served next to their page now.
