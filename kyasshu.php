@@ -3,7 +3,7 @@
  * Plugin Name:       Kyasshu
  * Plugin URI:        https://anime-mitsuketa.tokyo/
  * Description:       Static page cache served by the web server (HTML plus gzip, Brotli, zstd and compression dictionaries DCB/DCZ), Redis object cache, preloader and frontend tweaks.
- * Version:           2.10.0
+ * Version:           2.10.1
  * Requires at least: 7.2
  * Requires PHP:      8.4
  * Author:            Saguya
@@ -18,7 +18,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'KYASSHU_VERSION', '2.10.0' );
+define( 'KYASSHU_VERSION', '2.10.1' );
 define( 'KYASSHU_FILE', __FILE__ );
 define( 'KYASSHU_PATH', plugin_dir_path( __FILE__ ) );
 define( 'KYASSHU_URL', plugin_dir_url( __FILE__ ) );

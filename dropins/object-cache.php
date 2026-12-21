@@ -2,7 +2,7 @@
 /**
  * Kyasshu Object Cache – persistent object cache for WordPress (Redis).
  *
- * Kyasshu-Object-Cache: 2.10.0
+ * Kyasshu-Object-Cache: 2.10.1
  *
  * This file is a WordPress drop-in. Kyasshu copies it to wp-content/object-cache.php when the
  * object cache is switched on, and removes it again when it is switched off, deactivated or
@@ -18,6 +18,13 @@
  *   KYASSHU_REDIS_PREFIX    key prefix (A-Z a-z 0-9 _ . -); default: kys_ + hash of WP_CACHE_KEY_SALT
  *                           (or database and table prefix) and the installation path
  *   KYASSHU_REDIS_TIMEOUT   connect and read timeout in seconds, default 1
+ *   KYASSHU_REDIS_TLS       true = connect with TLS (Redis 6+ with tls-port)
+ *   KYASSHU_REDIS_TLS_CAFILE  CA certificate file for TLS (optional)
+ *   KYASSHU_REDIS_TLS_VERIFY  false = do not check the server certificate (not recommended)
+ *   KYASSHU_REDIS_TLS_VERSION '1.3' = allow TLS 1.3 (default '1.2', see kyasshu_oc_dropin_connect())
+ *
+ * Requirements: Redis 2.6 or newer (Lua for atomic counters); 4.0 or newer recommended (UNLINK,
+ * older versions fall back to DEL). Valkey works the same way.
  *   KYASSHU_REDIS_MAXTTL    longest lifetime of a key in seconds, 0 = as WordPress asks
  *                           (default; one day when Redis is marked as shared)
  *   KYASSHU_OBJECT_CACHE_DISABLE  true = this file does nothing, WordPress uses its own cache
@@ -31,7 +38,7 @@
 defined( 'ABSPATH' ) || exit;
 
 /** Version of this drop-in; Kyasshu replaces an older copy automatically. */
-define( 'KYASSHU_OBJECT_CACHE_VERSION', '2.10.0' );
+define( 'KYASSHU_OBJECT_CACHE_VERSION', '2.10.1' );
 
 /*
  * Key prefix of this site, written by Kyasshu when it installs this file: the site address plus
@@ -82,6 +89,10 @@ function kyasshu_oc_dropin_config(): array {
         'password' => (string) $c( 'KYASSHU_REDIS_PASSWORD', '' ),
         'database' => (int) $c( 'KYASSHU_REDIS_DATABASE', 0 ),
         'timeout'  => (float) $c( 'KYASSHU_REDIS_TIMEOUT', 1 ),
+        'tls'      => (bool) $c( 'KYASSHU_REDIS_TLS', false ),
+        'tls_ca'   => (string) $c( 'KYASSHU_REDIS_TLS_CAFILE', '' ),
+        'tls_verify' => (bool) $c( 'KYASSHU_REDIS_TLS_VERIFY', true ),
+        'tls_version' => (string) $c( 'KYASSHU_REDIS_TLS_VERSION', '1.2' ),
         'maxttl'   => (int) $c( 'KYASSHU_REDIS_MAXTTL', KYASSHU_OBJECT_CACHE_SHARED ? 86400 : 0 ),
         'prefix'   => rtrim( (string) $prefix, ':' ),
     ];
@@ -96,9 +107,22 @@ function kyasshu_oc_dropin_connect( array $cfg ) {
     if ( ! class_exists( 'Redis' ) ) return 'PHP extension "redis" is not loaded';
     try {
         $redis = new Redis();
-        $ok    = $cfg['socket'] !== ''
-            ? $redis->connect( $cfg['socket'], 0, $cfg['timeout'] )
-            : $redis->connect( $cfg['host'], $cfg['port'], $cfg['timeout'] );
+        if ( $cfg['socket'] !== '' ) {
+            $ok = $redis->connect( $cfg['socket'], 0, $cfg['timeout'] );
+        } elseif ( $cfg['tls'] ) {
+            // TLS connection (Redis 6+ with tls-port); certificates are checked unless switched off
+            $ssl = [ 'verify_peer' => $cfg['tls_verify'], 'verify_peer_name' => $cfg['tls_verify'] ];
+            if ( $cfg['tls_ca'] !== '' ) $ssl['cafile'] = $cfg['tls_ca'];
+            // TLS 1.2 by default: with TLS 1.3, phpredis 5.x can block forever while it reads the
+            // session tickets after the handshake (the read timeout does not apply there), which
+            // would hang the whole site. KYASSHU_REDIS_TLS_VERSION '1.3' allows TLS 1.3.
+            $ssl['crypto_method'] = $cfg['tls_version'] === '1.3'
+                ? STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT | STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT
+                : STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT;
+            $ok = $redis->connect( 'tls://' . $cfg['host'], $cfg['port'], $cfg['timeout'], null, 0, $cfg['timeout'], [ 'stream' => $ssl ] );
+        } else {
+            $ok = $redis->connect( $cfg['host'], $cfg['port'], $cfg['timeout'] );
+        }
         if ( ! $ok ) return 'connection failed';
         $redis->setOption( Redis::OPT_READ_TIMEOUT, $cfg['timeout'] );
         if ( $cfg['password'] !== '' ) {
@@ -106,6 +130,8 @@ function kyasshu_oc_dropin_connect( array $cfg ) {
             if ( ! $redis->auth( $auth ) ) return 'authentication failed';
         }
         if ( $cfg['database'] > 0 && ! $redis->select( $cfg['database'] ) ) return 'database ' . $cfg['database'] . ' cannot be selected';
+        // An open socket is not enough (e.g. a plain connection to a TLS port): Redis must answer
+        if ( $redis->ping() === false ) return 'Redis does not answer';
         return $redis;
     } catch ( Throwable $e ) {
         return $e->getMessage();
@@ -203,13 +229,20 @@ class WP_Object_Cache {
         return ( $this->multisite && ! isset( $this->global_groups[ $group ] ) ) ? $this->blog_prefix . $key : (string) $key;
     }
 
+    /**
+     * Value as stored in Redis. Integers are stored as plain digits ("42", "-3"), so INCRBY can
+     * work on them directly; everything else is serialized with a one-letter marker ("i" =
+     * igbinary, "s" = PHP), which never starts a plain number.
+     */
     private function pack( $value ): string {
+        if ( is_int( $value ) ) return (string) $value;
         return $this->igbinary ? 'i' . igbinary_serialize( $value ) : 's' . serialize( $value );
     }
 
     /** @return array{0:bool,1:mixed} found, value */
     private function unpack( $raw ): array {
         if ( ! is_string( $raw ) || $raw === '' ) return [ false, false ];
+        if ( preg_match( '/^-?[0-9]+$/D', $raw ) ) return [ true, (int) $raw ];
         if ( $raw[0] === 'i' && $this->igbinary ) {
             $v = @igbinary_unserialize( substr( $raw, 1 ) );
             return [ $v !== null || substr( $raw, 1 ) === igbinary_serialize( null ), $v ];
@@ -459,27 +492,65 @@ class WP_Object_Cache {
         return $this->step( $key, -(int) $offset, $group );
     }
 
-    /** incr/decr like WordPress core: no value = false, never below 0. */
+    /**
+     * Atomic counter step in Redis (Lua, so no other request can come in between):
+     * missing key -> false; plain integer -> INCRBY (keeps the lifetime), or 0 if the result would
+     * be negative (lifetime kept as well, like WordPress core never goes below 0); anything else
+     * -> "not a counter", which PHP then handles once and stores as a plain integer.
+     */
+    private const STEP_LUA = <<<'LUA'
+local v = redis.call('GET', KEYS[1])
+if not v then return {0} end
+if not string.match(v, '^%-?%d+$') then return {1} end
+local offset = tonumber(ARGV[1])
+if tonumber(v) + offset >= 0 then
+    return {2, redis.call('INCRBY', KEYS[1], offset)}
+end
+local ttl = redis.call('PTTL', KEYS[1])
+redis.call('SET', KEYS[1], '0')
+if ttl > 0 then redis.call('PEXPIRE', KEYS[1], ttl) end
+return {2, 0}
+LUA;
+
+    /** incr/decr like WordPress core: no value = false, never below 0; atomic in Redis. */
     private function step( $key, int $offset, $group ) {
         if ( ! self::valid_key( $key ) ) return false;
         $group = self::group( $group );
-        $found = false;
-        $value = $this->get( $key, $group, false, $found );
-        if ( ! $found ) return false;
-        $value = is_numeric( $value ) ? (int) $value : 0;
-        $value = max( 0, $value + $offset );
+        $mk    = $this->mkey( $key, $group );
 
         if ( $this->persistent( $group ) ) {
             try {
                 $this->redis_calls++;
                 $rk  = $this->rkey( $key, $group );
-                $ttl = (int) $this->redis->ttl( $rk );
-                $ttl > 0 ? $this->redis->setex( $rk, $ttl, $this->pack( $value ) ) : $this->redis->set( $rk, $this->pack( $value ) );
+                $res = $this->redis->eval( self::STEP_LUA, [ $rk, $offset ], 1 );
+                if ( is_array( $res ) && (int) $res[0] === 0 ) {
+                    unset( $this->cache[ $group ][ $mk ] );
+                    return false; // no such key
+                }
+                if ( is_array( $res ) && (int) $res[0] === 2 ) {
+                    $value = (int) $res[1];
+                    $this->cache[ $group ][ $mk ] = $value;
+                    return $value;
+                }
+                // Not a plain integer (e.g. stored as "5" string or by an older drop-in): convert
+                // once in PHP, keeping the lifetime; later steps are atomic
+                [ $ok, $old ] = $this->unpack( $this->redis->get( $rk ) );
+                if ( ! $ok ) return false;
+                $value = max( 0, ( is_numeric( $old ) ? (int) $old : 0 ) + $offset );
+                $ttl   = (int) $this->redis->pttl( $rk );
+                $ttl > 0 ? $this->redis->psetex( $rk, $ttl, (string) $value ) : $this->redis->set( $rk, (string) $value );
+                $this->cache[ $group ][ $mk ] = $value;
+                return $value;
             } catch ( Throwable $e ) {
                 $this->fail( $e );
             }
         }
-        $this->cache[ $group ][ $this->mkey( $key, $group ) ] = $value;
+
+        // Runtime only (non-persistent group, or Redis gone during this request)
+        if ( ! isset( $this->cache[ $group ] ) || ! array_key_exists( $mk, $this->cache[ $group ] ) ) return false;
+        $value = $this->cache[ $group ][ $mk ];
+        $value = max( 0, ( is_numeric( $value ) ? (int) $value : 0 ) + $offset );
+        $this->cache[ $group ][ $mk ] = $value;
         return $value;
     }
 
@@ -512,14 +583,34 @@ class WP_Object_Cache {
         return $ok;
     }
 
-    /** SCAN + UNLINK in batches (no KEYS, no FLUSHDB). */
+    /** null = not known yet; false once Redis turned UNLINK down (older than 4.0). */
+    private ?bool $can_unlink = null;
+
+    /** Deletes keys: UNLINK (frees memory in the background), DEL on Redis older than 4.0. */
+    private function remove_keys( array $keys ): void {
+        if ( $this->can_unlink !== false ) {
+            try {
+                $r = $this->redis->unlink( $keys );
+                if ( $r !== false ) {
+                    $this->can_unlink = true;
+                    return;
+                }
+            } catch ( RedisException $e ) {
+                // "unknown command": fall through to DEL
+            }
+            $this->can_unlink = false;
+        }
+        $this->redis->del( $keys );
+    }
+
+    /** SCAN + UNLINK (or DEL) in batches (no KEYS, no FLUSHDB). */
     private function delete_pattern( string $pattern ): bool {
         try {
             $this->redis->setOption( Redis::OPT_SCAN, Redis::SCAN_RETRY );
             $it = null;
             while ( ( $keys = $this->redis->scan( $it, $pattern, 1000 ) ) !== false ) {
                 $this->redis_calls++;
-                if ( $keys ) $this->redis->unlink( $keys );
+                if ( $keys ) $this->remove_keys( $keys );
                 if ( $it === 0 ) break;
             }
             return true;

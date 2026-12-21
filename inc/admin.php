@@ -608,10 +608,13 @@ function kyasshu_tab_objcache(): void {
             $lines[] = "define( 'KYASSHU_REDIS_PREFIX', '" . $cfg['prefix'] . "' ); // " . ( defined( 'KYASSHU_REDIS_PREFIX' ) ? 'set in wp-config.php' : 'automatic; this line is only needed to change it' );
             $lines[] = $cfg['password'] !== '' ? "define( 'KYASSHU_REDIS_PASSWORD', '********' );" : "// define( 'KYASSHU_REDIS_PASSWORD', '' );";
             $lines[] = "define( 'KYASSHU_REDIS_MAXTTL', " . (int) $cfg['maxttl'] . ' ); // ' . ( $cfg['maxttl'] > 0 ? 'seconds' : '0 = as WordPress asks' );
+            $lines[] = ! empty( $cfg['tls'] )
+                ? "define( 'KYASSHU_REDIS_TLS', true ); // TLS " . $cfg['tls_version'] . ( $cfg['tls_ca'] !== '' ? ', CA ' . $cfg['tls_ca'] : '' )
+                : "// define( 'KYASSHU_REDIS_TLS', true ); // + KYASSHU_REDIS_TLS_CAFILE for a remote Redis";
             $lines[] = '// Emergency switch: WordPress runs without the drop-in';
             $lines[] = "// define( 'KYASSHU_OBJECT_CACHE_DISABLE', true );";
             ?>
-            <textarea readonly class="kys-input kys-code" rows="9" data-kys-select><?php echo esc_textarea( implode( "\n", $lines ) ); ?></textarea>
+            <textarea readonly class="kys-input kys-code" rows="10" data-kys-select><?php echo esc_textarea( implode( "\n", $lines ) ); ?></textarea>
             <span class="kys-desc"><?php esc_html_e( 'These are the values this site uses right now. Nothing has to be added to wp-config.php: without settings Kyasshu uses 127.0.0.1:6379, database 0 and the prefix made from the site address. Copy a line only to change a value.', 'kyasshu' ); ?></span>
         </div>
     </div>

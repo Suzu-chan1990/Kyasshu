@@ -2,6 +2,18 @@
 
 All notable changes to Kyasshu are listed here.
 
+## [2.10.1] - 2026-12-21
+
+### Fixed
+- `wp_cache_incr()`/`wp_cache_decr()` were not atomic (GET, change in PHP, SET) and lost steps under parallel requests. They now run as one Lua script in Redis (INCRBY, floor at 0, lifetime kept); integers are stored as plain numbers, older serialized counters are converted on their first step.
+- Deleting orphaned data did not invalidate the object cache. The affected meta, term and relationship groups are dropped now.
+- Redis older than 4.0: UNLINK falls back to DEL.
+
+### Added
+- TLS: `KYASSHU_REDIS_TLS`, `KYASSHU_REDIS_TLS_CAFILE`, `KYASSHU_REDIS_TLS_VERIFY`, `KYASSHU_REDIS_TLS_VERSION`. Default TLS 1.2: with TLS 1.3, phpredis 5.x can block while it reads session tickets after the handshake; `'1.3'` allows TLS 1.3.
+- Connection check with PING: an open socket alone (e.g. a plain connection to a TLS port) no longer counts as connected.
+- Documented requirements (Redis 2.6+, 4.0+ recommended, Valkey, phpredis) and security notes: key prefixes are no security boundary, use ACL users, local binding or TLS.
+
 ## [2.10.0] - 2026-12-21
 
 ### Added

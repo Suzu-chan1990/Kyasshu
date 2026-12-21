@@ -4,7 +4,7 @@ Tags: cache, page cache, object cache, redis, brotli
 Requires at least: 7.2
 Tested up to: 7.2
 Requires PHP: 8.4
-Stable tag: 2.10.0
+Stable tag: 2.10.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -45,10 +45,12 @@ With Compression Dictionary Transport the browser keeps a dictionary made from y
 * Speeds up everything the page cache cannot serve: the admin, logged-in users, building pages for the preloader, WP-Cron and WP-CLI
 * Key prefix per site set automatically from the site address (e.g. `example_com_3f9a`), so several sites can share one Redis without any setting; clearing only deletes this site's keys (SCAN + UNLINK, never FLUSHDB)
 * "Redis is shared with other sites": Kyasshu finds keys of other sites in Redis, warns and switches the shared mode on by itself when you switch the object cache on; in shared mode every key expires after one day at the latest, so one site cannot fill the shared memory
-* Full WordPress object cache API (multiple get/set/delete, flush_group, flush_runtime, global and non-persistent groups, multisite)
+* Full WordPress object cache API (multiple get/set/delete, flush_group, flush_runtime, global and non-persistent groups, multisite); counters (incr/decr) are atomic in Redis, so parallel requests never lose a step
+* Connection by TCP, Unix socket or TLS, with ACL user and password
 * If Redis is missing or goes away, WordPress simply runs without it – no white screen
 * Another plugin's `object-cache.php` is never overwritten
-* Settings via constants in `wp-config.php` (host, port, socket, password, database, prefix, maximum lifetime, emergency switch)
+* Settings via constants in `wp-config.php` (host, port, socket, TLS, user, password, database, prefix, maximum lifetime, emergency switch)
+* Requires Redis 2.6+ (4.0+ recommended) and the PHP extension "redis"
 
 = Purge and preload =
 
@@ -139,7 +141,15 @@ No. Since 2.9.0 the server rules only deliver a compressed copy when the plain `
 
 = Do I need Redis? =
 
-Only for the object cache. The page cache works without it. For the object cache you need a Redis (or Valkey) server and the PHP extension "redis" (phpredis); igbinary is used when available. The Object cache tab shows what is missing.
+Only for the object cache. The page cache works without it. For the object cache you need a Redis (or Valkey) server, version 2.6 or newer (4.0 or newer recommended), and the PHP extension "redis" (phpredis); igbinary is used when available. The Object cache tab shows what is missing.
+
+= Which Redis version is needed? =
+
+Redis 2.6 or newer (Lua scripts for atomic counters); Redis 4.0 or newer is recommended, because Kyasshu deletes keys with UNLINK there and falls back to DEL on older versions. Valkey works the same way. PHP needs the extension "redis" (phpredis); igbinary is used when available.
+
+= Is a shared Redis secure? =
+
+The key prefixes keep the sites apart logically; they are no security boundary. Everybody who can reach the Redis server can read and change every key. For a Redis that other people or programs use: bind it to 127.0.0.1 or a Unix socket, give every site its own ACL user and password (KYASSHU_REDIS_USERNAME, KYASSHU_REDIS_PASSWORD), and use TLS for a Redis on another machine (KYASSHU_REDIS_TLS, KYASSHU_REDIS_TLS_CAFILE). TLS uses TLS 1.2 by default, because with TLS 1.3 phpredis 5.x can hang while reading session tickets after the handshake; KYASSHU_REDIS_TLS_VERSION '1.3' allows TLS 1.3.
 
 = Several sites on one server share one Redis. Is that safe? =
 
@@ -174,6 +184,14 @@ The settings table, all Kyasshu options and scheduled events, the cached pages w
 
 == Changelog ==
 
+= 2.10.1 =
+* Fixed: object cache counters (incr/decr) are atomic in Redis now; parallel requests no longer lose steps. The lifetime of a counter is kept.
+* Fixed: deleting orphaned data drops the affected meta, term and relationship groups from a persistent object cache.
+* Fixed: on Redis older than 4.0, keys are deleted with DEL instead of UNLINK.
+* New: TLS connection to Redis (KYASSHU_REDIS_TLS, KYASSHU_REDIS_TLS_CAFILE, KYASSHU_REDIS_TLS_VERIFY, KYASSHU_REDIS_TLS_VERSION; TLS 1.2 by default).
+* New: the connection is checked with PING.
+* Docs: Redis requirements and security notes.
+
 = 2.10.0 =
 * New: Redis object cache. One click installs Kyasshu's own `object-cache.php` drop-in (and removes it again); one key prefix per site, clearing only deletes this site's keys, WordPress keeps running when Redis is not reachable, another plugin's drop-in is never touched. New "Object cache" tab with connection, memory and hit rate.
 * New: Database tab with an autoload report (switch autoloading off per option, undo possible) and removal of orphaned meta data and term relationships.
@@ -201,6 +219,9 @@ The settings table, all Kyasshu options and scheduled events, the cached pages w
 * New: zstd, compression dictionaries (DCB / DCZ), format badges, server rules on the admin page.
 
 == Upgrade Notice ==
+
+= 2.10.1 =
+Atomic object cache counters, TLS for Redis, cache invalidation after deleting orphaned data. The drop-in updates itself.
 
 = 2.10.0 =
 New optional Redis object cache (Object cache tab). If you come from 2.8.x: replace the Kyasshu block in your server configuration, see 2.9.0.

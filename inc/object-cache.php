@@ -8,7 +8,7 @@
 if ( ! defined( 'ABSPATH' ) ) exit;
 
 /** Version of the drop-in template shipped with this plugin version. */
-const KYASSHU_OBJECT_CACHE_TEMPLATE = '2.10.0';
+const KYASSHU_OBJECT_CACHE_TEMPLATE = '2.10.1';
 
 add_action( 'admin_init', 'kyasshu_oc_maybe_update_dropin' );
 
@@ -71,6 +71,10 @@ function kyasshu_oc_config(): array {
         'password' => (string) $c( 'KYASSHU_REDIS_PASSWORD', '' ),
         'database' => (int) $c( 'KYASSHU_REDIS_DATABASE', 0 ),
         'timeout'  => (float) $c( 'KYASSHU_REDIS_TIMEOUT', 1 ),
+        'tls'      => (bool) $c( 'KYASSHU_REDIS_TLS', false ),
+        'tls_ca'   => (string) $c( 'KYASSHU_REDIS_TLS_CAFILE', '' ),
+        'tls_verify' => (bool) $c( 'KYASSHU_REDIS_TLS_VERIFY', true ),
+        'tls_version' => (string) $c( 'KYASSHU_REDIS_TLS_VERSION', '1.2' ),
         'maxttl'   => (int) $c( 'KYASSHU_REDIS_MAXTTL', kyasshu_oc_shared() ? DAY_IN_SECONDS : 0 ),
         'prefix'   => rtrim( (string) $prefix, ':' ),
     ];
@@ -78,7 +82,7 @@ function kyasshu_oc_config(): array {
 
 /** Human readable address of the Redis server. */
 function kyasshu_oc_address( array $cfg ): string {
-    $addr = $cfg['socket'] !== '' ? 'unix:' . $cfg['socket'] : $cfg['host'] . ':' . $cfg['port'];
+    $addr = $cfg['socket'] !== '' ? 'unix:' . $cfg['socket'] : ( ! empty( $cfg['tls'] ) ? 'tls://' : '' ) . $cfg['host'] . ':' . $cfg['port'];
     return $addr . ' · DB ' . $cfg['database'];
 }
 
@@ -94,9 +98,21 @@ function kyasshu_oc_connect() {
     $cfg = kyasshu_oc_config();
     try {
         $redis = new Redis();
-        $ok    = $cfg['socket'] !== ''
-            ? @$redis->connect( $cfg['socket'], 0, $cfg['timeout'] )
-            : @$redis->connect( $cfg['host'], $cfg['port'], $cfg['timeout'] );
+        if ( $cfg['socket'] !== '' ) {
+            $ok = @$redis->connect( $cfg['socket'], 0, $cfg['timeout'] );
+        } elseif ( $cfg['tls'] ) {
+            $ssl = [ 'verify_peer' => $cfg['tls_verify'], 'verify_peer_name' => $cfg['tls_verify'] ];
+            if ( $cfg['tls_ca'] !== '' ) $ssl['cafile'] = $cfg['tls_ca'];
+            // TLS 1.2 by default: with TLS 1.3, phpredis 5.x can block forever while it reads the
+            // session tickets after the handshake (the read timeout does not apply there), which
+            // would hang the whole site. KYASSHU_REDIS_TLS_VERSION '1.3' allows TLS 1.3.
+            $ssl['crypto_method'] = $cfg['tls_version'] === '1.3'
+                ? STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT | STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT
+                : STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT;
+            $ok = @$redis->connect( 'tls://' . $cfg['host'], $cfg['port'], $cfg['timeout'], null, 0, $cfg['timeout'], [ 'stream' => $ssl ] );
+        } else {
+            $ok = @$redis->connect( $cfg['host'], $cfg['port'], $cfg['timeout'] );
+        }
         if ( ! $ok ) {
             /* translators: %s: address of the Redis server */
             return new WP_Error( 'kyasshu_oc', sprintf( __( 'Redis is not reachable at %s.', 'kyasshu' ), kyasshu_oc_address( $cfg ) ) );
@@ -271,7 +287,15 @@ function kyasshu_oc_delete_prefix( array $cfg ): void {
         $pattern = preg_replace( '/([*?\[\]\\\\])/', '\\\\$1', $cfg['prefix'] ) . ':*';
         $it      = null;
         while ( ( $keys = $redis->scan( $it, $pattern, 1000 ) ) !== false ) {
-            if ( $keys ) $redis->unlink( $keys );
+            if ( $keys ) {
+                // UNLINK needs Redis 4.0; older servers get DEL
+                try {
+                    $r = $redis->unlink( $keys );
+                } catch ( RedisException $e ) {
+                    $r = false;
+                }
+                if ( $r === false ) $redis->del( $keys );
+            }
             if ( $it === 0 ) break;
         }
         $redis->close();

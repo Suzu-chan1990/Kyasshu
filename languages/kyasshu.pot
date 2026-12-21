@@ -1,9 +1,9 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Kyasshu 2.10.0\n"
+"Project-Id-Version: Kyasshu 2.10.1\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/kyasshu\n"
-"POT-Creation-Date: 2026-12-21 00:44+0000\n"
+"POT-Creation-Date: 2026-12-21 01:15+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -42,7 +42,7 @@ msgstr ""
 msgid "Database"
 msgstr ""
 
-#: inc/admin.php:41 inc/admin.php:799
+#: inc/admin.php:41 inc/admin.php:802
 msgid "Log"
 msgstr ""
 
@@ -202,7 +202,7 @@ msgstr ""
 msgid "Dictionary"
 msgstr ""
 
-#: inc/admin.php:347 inc/admin.php:390 inc/admin.php:545 inc/admin.php:827
+#: inc/admin.php:347 inc/admin.php:390 inc/admin.php:545 inc/admin.php:830
 msgid "off"
 msgstr ""
 
@@ -226,11 +226,11 @@ msgstr ""
 msgid "Delete the whole cache and build it again?"
 msgstr ""
 
-#: inc/admin.php:357 inc/admin.php:782
+#: inc/admin.php:357 inc/admin.php:785
 msgid "Clean database"
 msgstr ""
 
-#: inc/admin.php:357 inc/admin.php:782
+#: inc/admin.php:357 inc/admin.php:785
 msgid "Permanently delete revisions, auto-drafts and spam comments?"
 msgstr ""
 
@@ -356,7 +356,7 @@ msgstr ""
 msgid "Hash"
 msgstr ""
 
-#: inc/admin.php:453 inc/admin.php:735
+#: inc/admin.php:453 inc/admin.php:738
 msgid "Size"
 msgstr ""
 
@@ -467,7 +467,7 @@ msgstr ""
 msgid "Status"
 msgstr ""
 
-#: inc/admin.php:539 inc/admin.php:682 inc/admin.php:827
+#: inc/admin.php:539 inc/admin.php:685 inc/admin.php:830
 msgid "active"
 msgstr ""
 
@@ -480,11 +480,11 @@ msgid "another plugin provides the object cache"
 msgstr ""
 
 #. translators: %s: path of the command-line tool
-#: inc/admin.php:548 inc/admin.php:829
+#: inc/admin.php:548 inc/admin.php:832
 msgid "PHP extension"
 msgstr ""
 
-#: inc/admin.php:549 inc/admin.php:821
+#: inc/admin.php:549 inc/admin.php:824
 msgid "missing"
 msgstr ""
 
@@ -579,335 +579,335 @@ msgstr ""
 msgid "Settings in wp-config.php (optional)"
 msgstr ""
 
-#: inc/admin.php:615
+#: inc/admin.php:618
 msgid "These are the values this site uses right now. Nothing has to be added to wp-config.php: without settings Kyasshu uses 127.0.0.1:6379, database 0 and the prefix made from the site address. Copy a line only to change a value."
 msgstr ""
 
-#: inc/admin.php:626
+#: inc/admin.php:629
 msgid "Preloader"
 msgstr ""
 
-#: inc/admin.php:627
+#: inc/admin.php:630
 msgid "Auto preloader"
 msgstr ""
 
-#: inc/admin.php:627
+#: inc/admin.php:630
 msgid "Warms the cache again after every \"Clear cache\""
 msgstr ""
 
 #. translators: %d: number of pending URLs
-#: inc/admin.php:630
+#: inc/admin.php:633
 #, php-format
 msgid "Only the preloader writes cache files – normal visitors never do. It works through a queue with WP-Cron, 20 pages per batch. Pending: <strong>%d</strong>"
 msgstr ""
 
-#: inc/admin.php:634
+#: inc/admin.php:637
 msgid "Sources"
 msgstr ""
 
-#: inc/admin.php:635
+#: inc/admin.php:638
 msgid "Sitemap URL (optional)"
 msgstr ""
 
-#: inc/admin.php:637
+#: inc/admin.php:640
 msgid "Without a sitemap only the home page is preloaded; smart purge rewarms changed posts, their archives and the home page by itself. For everything at once: <code>wp kyasshu warmup</code>."
 msgstr ""
 
-#: inc/admin.php:649
+#: inc/admin.php:652
 msgid "Loading & display"
 msgstr ""
 
-#: inc/admin.php:651
+#: inc/admin.php:654
 msgid "Instant Page"
 msgstr ""
 
-#: inc/admin.php:651
+#: inc/admin.php:654
 msgid "Preloads a link as soon as the pointer rests on it (instant.page, bundled)"
 msgstr ""
 
-#: inc/admin.php:652
+#: inc/admin.php:655
 msgid "Native lazy load"
 msgstr ""
 
-#: inc/admin.php:652
+#: inc/admin.php:655
 msgid "Images in the content only load when they become visible"
 msgstr ""
 
-#: inc/admin.php:653
+#: inc/admin.php:656
 msgid "DNS prefetch"
 msgstr ""
 
-#: inc/admin.php:653
+#: inc/admin.php:656
 msgid "Resolves YouTube, i.ytimg.com and Google Fonts in advance"
 msgstr ""
 
-#: inc/admin.php:654
+#: inc/admin.php:657
 msgid "YouTube facade"
 msgstr ""
 
-#: inc/admin.php:654
+#: inc/admin.php:657
 msgid "Shows a preview image instead of the YouTube player; the player loads on click"
 msgstr ""
 
-#: inc/admin.php:655
+#: inc/admin.php:658
 msgid "Rendering CSS"
 msgstr ""
 
-#: inc/admin.php:655
+#: inc/admin.php:658
 msgid "content-visibility:auto for posts: off-screen cards are rendered later"
 msgstr ""
 
-#: inc/admin.php:657
+#: inc/admin.php:660
 msgid "Preload local fonts (one URL per line)"
 msgstr ""
 
-#: inc/admin.php:661
+#: inc/admin.php:664
 msgid "Bloat & Heartbeat"
 msgstr ""
 
-#: inc/admin.php:663
+#: inc/admin.php:666
 msgid "Remove bloat"
 msgstr ""
 
-#: inc/admin.php:663
+#: inc/admin.php:666
 msgid "Emoji scripts, wp-embed, oEmbed links and XML-RPC off"
 msgstr ""
 
-#: inc/admin.php:664
+#: inc/admin.php:667
 msgid "Heartbeat off in the frontend"
 msgstr ""
 
-#: inc/admin.php:664
+#: inc/admin.php:667
 msgid "No Heartbeat script for visitors"
 msgstr ""
 
-#: inc/admin.php:665
+#: inc/admin.php:668
 msgid "Throttle Heartbeat"
 msgstr ""
 
-#: inc/admin.php:665
+#: inc/admin.php:668
 msgid "Only every 60 seconds in the admin"
 msgstr ""
 
-#: inc/admin.php:667
+#: inc/admin.php:670
 msgid "Database load"
 msgstr ""
 
-#: inc/admin.php:669
+#: inc/admin.php:672
 msgid "Search in titles only"
 msgstr ""
 
-#: inc/admin.php:669
+#: inc/admin.php:672
 msgid "The site search only looks at post titles (much faster on big sites)"
 msgstr ""
 
-#: inc/admin.php:670
+#: inc/admin.php:673
 msgid "No row counting"
 msgstr ""
 
-#: inc/admin.php:670
+#: inc/admin.php:673
 msgid "Main queries skip counting all results. Only for themes with infinite scroll: numbered pagination stops working."
 msgstr ""
 
-#: inc/admin.php:671
+#: inc/admin.php:674
 msgid "No 404 guessing"
 msgstr ""
 
-#: inc/admin.php:671
+#: inc/admin.php:674
 msgid "WordPress no longer looks for a similar URL when a page is not found"
 msgstr ""
 
-#: inc/admin.php:683
+#: inc/admin.php:686
 msgid "inactive"
 msgstr ""
 
-#: inc/admin.php:684
+#: inc/admin.php:687
 msgid "must-use"
 msgstr ""
 
-#: inc/admin.php:685
+#: inc/admin.php:688
 msgid "theme"
 msgstr ""
 
-#: inc/admin.php:688
+#: inc/admin.php:691
 msgid "not found in any installed plugin"
 msgstr ""
 
-#: inc/admin.php:689
+#: inc/admin.php:692
 msgid "probably left over from a removed plugin"
 msgstr ""
 
-#: inc/admin.php:708
+#: inc/admin.php:711
 msgid "Autoloaded data"
 msgstr ""
 
 #. translators: %s: number of options
-#: inc/admin.php:712
+#: inc/admin.php:715
 #, php-format
 msgid "%s options, loaded on every request"
 msgstr ""
 
-#: inc/admin.php:716
+#: inc/admin.php:719
 msgid "Orphaned rows"
 msgstr ""
 
 #. translators: %s: time span
-#: inc/admin.php:721
+#: inc/admin.php:724
 #, php-format
 msgid "analysed %s ago"
 msgstr ""
 
 #. translators: %s: time span
-#: inc/admin.php:722
+#: inc/admin.php:725
 msgid "not analysed yet"
 msgstr ""
 
-#: inc/admin.php:728
+#: inc/admin.php:731
 msgid "Autoload"
 msgstr ""
 
-#: inc/admin.php:728
+#: inc/admin.php:731
 msgid "the 30 biggest options"
 msgstr ""
 
-#: inc/admin.php:729
+#: inc/admin.php:732
 msgid "These options are read from the database (or the object cache) on every single request, even when nothing on the page uses them. WordPress Site Health warns from 800 KB on. \"Do not autoload\" keeps the option and its value; it is just loaded when a plugin asks for it. Nothing is deleted, and every change can be undone below."
 msgstr ""
 
-#: inc/admin.php:730
+#: inc/admin.php:733
 msgid "The owner is found by searching the code of all installed plugins, must-use plugins and themes for the option name (kept for a day, searched again when plugins change). Options of inactive plugins or of no installed plugin at all are the usual candidates."
 msgstr ""
 
-#: inc/admin.php:732
+#: inc/admin.php:735
 msgid "More than 800 KB are autoloaded. Look for big options of plugins you no longer use."
 msgstr ""
 
-#: inc/admin.php:735
+#: inc/admin.php:738
 msgid "Option"
 msgstr ""
 
-#: inc/admin.php:735
+#: inc/admin.php:738
 msgid "Probably from"
 msgstr ""
 
-#: inc/admin.php:743
+#: inc/admin.php:746
 msgid "WordPress needs this option on every request"
 msgstr ""
 
-#: inc/admin.php:743
+#: inc/admin.php:746
 msgid "needed"
 msgstr ""
 
-#: inc/admin.php:745
+#: inc/admin.php:748
 msgid "Do not autoload"
 msgstr ""
 
-#: inc/admin.php:752
+#: inc/admin.php:755
 msgid "No longer autoloaded (changed by Kyasshu)"
 msgstr ""
 
-#: inc/admin.php:755
+#: inc/admin.php:758
 msgid "Autoload again"
 msgstr ""
 
-#: inc/admin.php:763
+#: inc/admin.php:766
 msgid "Orphaned data"
 msgstr ""
 
-#: inc/admin.php:764
+#: inc/admin.php:767
 msgid "Rows that belong to posts, comments, terms or users that no longer exist. They are never shown anywhere and only make the tables bigger and slower."
 msgstr ""
 
-#: inc/admin.php:771
+#: inc/admin.php:774
 msgid "Analyse"
 msgstr ""
 
-#: inc/admin.php:773
+#: inc/admin.php:776
 msgid "Delete orphaned data"
 msgstr ""
 
-#: inc/admin.php:773
+#: inc/admin.php:776
 msgid "Permanently delete the orphaned rows? Make a database backup first."
 msgstr ""
 
-#: inc/admin.php:776
+#: inc/admin.php:779
 msgid "The analysis only reads. Deleting works in batches of 1000 rows, at most 20 seconds per click."
 msgstr ""
 
-#: inc/admin.php:780
+#: inc/admin.php:783
 msgid "Cleanup"
 msgstr ""
 
-#: inc/admin.php:781
+#: inc/admin.php:784
 msgid "Revisions, auto-drafts older than 7 days, spam comments and expired transients – in batches, at most 20 seconds per click."
 msgstr ""
 
-#: inc/admin.php:792
+#: inc/admin.php:795
 msgid "Debug"
 msgstr ""
 
-#: inc/admin.php:794
+#: inc/admin.php:797
 msgid "Debug mode"
 msgstr ""
 
-#: inc/admin.php:794
+#: inc/admin.php:797
 msgid "Writes every cache action into kyasshu-debug.log in the cache folder"
 msgstr ""
 
-#: inc/admin.php:799
+#: inc/admin.php:802
 msgid "newest entries first"
 msgstr ""
 
-#: inc/admin.php:801
+#: inc/admin.php:804
 msgid "Test entry"
 msgstr ""
 
-#: inc/admin.php:802
+#: inc/admin.php:805
 msgid "Clear log"
 msgstr ""
 
-#: inc/admin.php:802
+#: inc/admin.php:805
 msgid "Really clear the log?"
 msgstr ""
 
-#: inc/admin.php:804
+#: inc/admin.php:807
 msgid "No entries yet."
 msgstr ""
 
-#: inc/admin.php:822
+#: inc/admin.php:825
 msgid "Not available on this server (test failed)"
 msgstr ""
 
 #. translators: %s: path of the command-line tool
-#: inc/admin.php:829
+#: inc/admin.php:832
 #, php-format
 msgid "CLI: %s"
 msgstr ""
 
 #. translators: %s: path of the command-line tool
-#: inc/admin.php:830
+#: inc/admin.php:833
 msgid "available, but switched off"
 msgstr ""
 
 #. translators: 1: format name, 2: reason
-#: inc/admin.php:842
+#: inc/admin.php:845
 #, php-format
 msgid "%1$s missing: %2$s"
 msgstr ""
 
-#: inc/admin.php:848
+#: inc/admin.php:851
 msgid "active – is written"
 msgstr ""
 
-#: inc/admin.php:849
+#: inc/admin.php:852
 msgid "available, but off"
 msgstr ""
 
-#: inc/admin.php:850
+#: inc/admin.php:853
 msgid "missing on the server."
 msgstr ""
 
-#: inc/admin.php:851
+#: inc/admin.php:854
 msgid "Every format is tested with a small sample compression; hovering shows whether the PHP extension or the command-line tool is used."
 msgstr ""
 
@@ -1057,41 +1057,41 @@ msgstr ""
 msgid "Term relationships of deleted posts"
 msgstr ""
 
-#: inc/object-cache.php:92
+#: inc/object-cache.php:96
 msgid "The PHP extension \"redis\" (phpredis) is not loaded for this site."
 msgstr ""
 
 #. translators: %s: address of the Redis server
-#: inc/object-cache.php:102
+#: inc/object-cache.php:118
 #, php-format
 msgid "Redis is not reachable at %s."
 msgstr ""
 
-#: inc/object-cache.php:108
+#: inc/object-cache.php:124
 msgid "Redis refused the password (KYASSHU_REDIS_PASSWORD)."
 msgstr ""
 
 #. translators: %d: Redis database number
-#: inc/object-cache.php:113
+#: inc/object-cache.php:129
 #, php-format
 msgid "Redis database %d cannot be selected."
 msgstr ""
 
-#: inc/object-cache.php:116
+#: inc/object-cache.php:132
 msgid "Redis does not answer."
 msgstr ""
 
 #. translators: %s: error message
-#: inc/object-cache.php:121
+#: inc/object-cache.php:137
 #, php-format
 msgid "Redis error: %s"
 msgstr ""
 
-#: inc/object-cache.php:142
+#: inc/object-cache.php:158
 msgid "wp-content/object-cache.php belongs to another plugin. Switch that object cache off first; Kyasshu does not overwrite it."
 msgstr ""
 
-#: inc/object-cache.php:241
+#: inc/object-cache.php:257
 msgid "wp-content/object-cache.php could not be written. Check that PHP may write into wp-content, or copy dropins/object-cache.php from the Kyasshu folder there yourself."
 msgstr ""
 

@@ -11,7 +11,7 @@ Static page cache for WordPress on nginx and Apache. Kyasshu saves every page as
 
 Only Kyasshu's own preloader writes cache files. A normal visitor can never fill the cache with a broken, personal or half-loaded page.
 
-Current version: `2.10.0` – see [CHANGELOG.md](CHANGELOG.md).
+Current version: `2.10.1` – see [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
@@ -96,6 +96,9 @@ Browsers without dictionary support (currently everything except Chromium-based 
 * "Redis is shared with other sites": Kyasshu samples Redis for keys of other sites, warns, and switches the shared mode on by itself when the object cache is switched on; in shared mode every key expires after one day at the latest (`KYASSHU_REDIS_MAXTTL` overrides it)
 * The Object cache tab shows the `wp-config.php` lines with the values the site uses right now
 * Full object cache API: `*_multiple`, `flush_group`, `flush_runtime`, global and non-persistent groups, multisite
+* Atomic counters: `wp_cache_incr()`/`wp_cache_decr()` run as one Lua script in Redis (INCRBY, floor at 0, lifetime kept), so parallel requests never lose a step; integers are stored as plain numbers for that
+* Requires Redis 2.6+ (4.0+ recommended: UNLINK, older versions get DEL); Valkey works the same
+* Security: prefixes separate sites logically but are no security boundary – bind Redis to localhost or a socket, use an ACL user and password per site, TLS for a remote Redis
 * Redis missing or gone: WordPress runs with its normal per-request cache, no white screen
 * Never overwrites another plugin's `object-cache.php`
 * "Clear cache" only clears pages; the object cache has its own button
@@ -111,6 +114,10 @@ define( 'KYASSHU_REDIS_PASSWORD', '' );
 define( 'KYASSHU_REDIS_DATABASE', 0 );
 define( 'KYASSHU_REDIS_PREFIX', 'mysite' );           // only to override the automatic prefix
 define( 'KYASSHU_REDIS_TIMEOUT', 1 );                 // seconds
+define( 'KYASSHU_REDIS_TLS', true );                  // TLS (Redis 6+ tls-port)
+define( 'KYASSHU_REDIS_TLS_CAFILE', '/path/ca.pem' ); // CA for the server certificate
+define( 'KYASSHU_REDIS_TLS_VERIFY', true );           // default; false is not recommended
+define( 'KYASSHU_REDIS_TLS_VERSION', '1.2' );         // default; '1.3' allows TLS 1.3 (phpredis 5.x can hang with it)
 define( 'KYASSHU_REDIS_MAXTTL', 86400 );              // longest key lifetime, 0 = as WordPress asks
 define( 'KYASSHU_OBJECT_CACHE_DISABLE', true );       // emergency switch
 ```

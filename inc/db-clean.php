@@ -367,7 +367,28 @@ function kyasshu_orphans_delete(): array {
         }
     }
     // phpcs:enable
+    if ( $deleted ) kyasshu_flush_meta_cache();
     delete_transient( 'kyasshu_orphans' );
     kyasshu_log( "ORPHANS: $deleted rows deleted" . ( $done ? '' : ' (time limit, more left)' ) );
     return [ 'deleted' => $deleted, 'done' => $done ];
 }
+
+/**
+ * Rows were deleted with SQL, past the WordPress API: drop the cached copies of meta data, terms
+ * and term relationships from a persistent object cache, so it does not keep serving them.
+ * Uses flush_group where the cache supports it (Kyasshu's drop-in does), else a full flush.
+ */
+function kyasshu_flush_meta_cache(): void {
+    if ( ! wp_using_ext_object_cache() ) return;
+    if ( ! function_exists( 'wp_cache_supports' ) || ! wp_cache_supports( 'flush_group' ) ) {
+        wp_cache_flush();
+        return;
+    }
+    $groups = [ 'post_meta', 'comment_meta', 'term_meta', 'user_meta', 'terms', 'term-queries', 'posts', 'post-queries' ];
+    // Term relationships are cached per taxonomy ("category_relationships", ...)
+    foreach ( get_taxonomies() as $tax ) $groups[] = $tax . '_relationships';
+    foreach ( array_unique( $groups ) as $group ) wp_cache_flush_group( $group );
+    wp_cache_set_last_changed( 'terms' );
+    wp_cache_set_last_changed( 'posts' );
+}
+
